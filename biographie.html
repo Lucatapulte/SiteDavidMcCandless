@@ -1,0 +1,920 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Biographie — David McCandless</title>
+
+  <style>
+    :root{
+      --cyan:#00FFFF;
+      --yellow:#FFD700;
+      --magenta:#FF00FF;
+      --green:#00FF7F;
+      --bg:#000;
+    }
+    
+    *{box-sizing:border-box; margin:0; padding:0;}
+    
+    body {
+      background: var(--bg);
+      color: white;
+      font-family: "Helvetica Neue", Arial, sans-serif;
+      overflow-x: hidden;
+    }
+
+    /* Background canvas */
+    #networkCanvas {
+      position: fixed;
+      top: 0;
+      left: 0;
+      width: 100%;
+      height: 100%;
+      z-index: 0;
+      opacity: 0.4;
+    }
+
+    /* Navigation */
+    nav {
+      position: fixed;
+      top: 20px;
+      left: 50%;
+      transform: translateX(-50%);
+      z-index: 100;
+      display: flex;
+      gap: 25px;
+      background: rgba(0,0,0,0.6);
+      padding: 15px 30px;
+      border-radius: 50px;
+      backdrop-filter: blur(10px);
+      border: 1px solid rgba(255,255,255,0.1);
+    }
+    
+    nav a {
+      color: var(--cyan);
+      text-decoration: none;
+      font-weight: 700;
+      font-size: 0.95rem;
+      transition: all 0.3s;
+      position: relative;
+    }
+
+    /* Cacher le lien Biographie sur cette page */
+    nav a[href="biographie.html"] {
+      display: none;
+    }
+    
+    nav a::after {
+      content: '';
+      position: absolute;
+      bottom: -5px;
+      left: 0;
+      width: 0;
+      height: 2px;
+      background: var(--yellow);
+      transition: width 0.3s;
+    }
+    
+    nav a:hover {
+      color: var(--yellow);
+    }
+    
+    nav a:hover::after {
+      width: 100%;
+    }
+
+    .page-title {
+      position: fixed;
+      top: 20px;
+      left: 20px;
+      z-index: 101;
+      font-size: 1.1rem;
+      font-weight: 700;
+      color: var(--magenta);
+      text-shadow: 0 0 15px var(--magenta);
+      letter-spacing: 2px;
+      opacity: 0.8;
+      transition: opacity 0.3s;
+    }
+
+    .page-title:hover {
+      opacity: 1;
+    }
+
+    /* Bouton de traduction */
+    .lang-toggle {
+      position: fixed;
+      top: 20px;
+      right: 20px;
+      z-index: 101;
+      background: rgba(0,0,0,0.7);
+      border: 2px solid var(--cyan);
+      color: var(--cyan);
+      padding: 12px 24px;
+      border-radius: 25px;
+      font-weight: 700;
+      font-size: 0.9rem;
+      cursor: pointer;
+      transition: all 0.3s;
+      backdrop-filter: blur(10px);
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      box-shadow: 0 0 20px rgba(0,255,255,0.3);
+    }
+
+    .lang-toggle:hover {
+      background: var(--cyan);
+      color: #000;
+      transform: scale(1.05);
+      box-shadow: 0 0 30px rgba(0,255,255,0.5);
+    }
+
+    .lang-toggle::before {
+      content: '🌐';
+      font-size: 1.2rem;
+    }
+
+    /* Hero Section */
+    .hero {
+      position: relative;
+      min-height: 100vh;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 100px 20px 50px;
+      z-index: 1;
+    }
+
+    .hero-content {
+      text-align: center;
+      max-width: 900px;
+      animation: fadeInUp 1.2s ease-out;
+    }
+
+    @keyframes fadeInUp {
+      from { opacity: 0; transform: translateY(50px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+
+    /* Photo de profil */
+    .hero-photo {
+      width: 200px;
+      height: 200px;
+      margin: 0 auto 30px;
+      border-radius: 50%;
+      overflow: hidden;
+      border: 4px solid var(--cyan);
+      box-shadow: 0 0 40px rgba(0,255,255,0.5);
+      animation: photoGlow 3s ease-in-out infinite;
+      position: relative;
+    }
+
+    @keyframes photoGlow {
+      0%, 100% { 
+        box-shadow: 0 0 40px rgba(0,255,255,0.5);
+        border-color: var(--cyan);
+      }
+      25% { 
+        box-shadow: 0 0 40px rgba(255,215,0,0.5);
+        border-color: var(--yellow);
+      }
+      50% { 
+        box-shadow: 0 0 40px rgba(255,0,255,0.5);
+        border-color: var(--magenta);
+      }
+      75% { 
+        box-shadow: 0 0 40px rgba(0,255,127,0.5);
+        border-color: var(--green);
+      }
+    }
+
+    .hero-photo img {
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+      transition: transform 0.3s;
+    }
+
+    .hero-photo:hover img {
+      transform: scale(1.1);
+    }
+
+    .hero-name {
+      font-size: clamp(3rem, 8vw, 6rem);
+      font-weight: 900;
+      background: linear-gradient(135deg, var(--cyan), var(--yellow), var(--magenta), var(--green));
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+      background-clip: text;
+      margin-bottom: 20px;
+      letter-spacing: -2px;
+      animation: shimmer 3s infinite;
+      background-size: 200% 200%;
+    }
+
+    @keyframes shimmer {
+      0%, 100% { background-position: 0% 50%; }
+      50% { background-position: 100% 50%; }
+    }
+
+    .hero-tagline {
+      font-size: clamp(1.2rem, 3vw, 1.8rem);
+      color: rgba(255,255,255,0.8);
+      margin-bottom: 40px;
+      font-weight: 300;
+      letter-spacing: 1px;
+    }
+
+    .hero-badges {
+      display: flex;
+      gap: 20px;
+      justify-content: center;
+      flex-wrap: wrap;
+      margin-top: 40px;
+    }
+
+    .badge {
+      background: rgba(0,0,0,0.7);
+      border: 2px solid var(--badge-color);
+      color: var(--badge-color);
+      padding: 12px 24px;
+      border-radius: 30px;
+      font-weight: 700;
+      font-size: 0.9rem;
+      box-shadow: 0 0 20px var(--badge-color);
+      transition: all 0.3s;
+      animation: float 3s ease-in-out infinite;
+    }
+
+    .badge:nth-child(1) { --badge-color: var(--cyan); animation-delay: 0s; }
+    .badge:nth-child(2) { --badge-color: var(--yellow); animation-delay: 0.5s; }
+    .badge:nth-child(3) { --badge-color: var(--magenta); animation-delay: 1s; }
+    .badge:nth-child(4) { --badge-color: var(--green); animation-delay: 1.5s; }
+
+    @keyframes float {
+      0%, 100% { transform: translateY(0); }
+      50% { transform: translateY(-10px); }
+    }
+
+    .badge:hover {
+      transform: scale(1.1) translateY(-5px);
+      box-shadow: 0 0 40px var(--badge-color);
+    }
+
+    /* Quote Carousel */
+    .quote-section {
+      position: relative;
+      padding: 100px 20px;
+      z-index: 1;
+      background: linear-gradient(180deg, transparent, rgba(0,0,0,0.5), transparent);
+    }
+
+    .quote-carousel {
+      max-width: 900px;
+      margin: 0 auto;
+      text-align: center;
+      position: relative;
+      min-height: 250px;
+    }
+
+    .quote {
+      position: absolute;
+      width: 100%;
+      opacity: 0;
+      transform: translateY(30px);
+      transition: all 0.8s ease-in-out;
+    }
+
+    .quote.active {
+      opacity: 1;
+      transform: translateY(0);
+      position: relative;
+    }
+
+    .quote-text {
+      font-size: clamp(1.5rem, 3vw, 2.5rem);
+      font-weight: 300;
+      font-style: italic;
+      color: var(--cyan);
+      text-shadow: 0 0 20px rgba(0,255,255,0.3);
+      line-height: 1.6;
+      margin-bottom: 20px;
+    }
+
+    .quote-author {
+      font-size: 1.2rem;
+      color: rgba(255,255,255,0.6);
+      font-weight: 600;
+    }
+
+    .quote-dots {
+      display: flex;
+      gap: 12px;
+      justify-content: center;
+      margin-top: 40px;
+    }
+
+    .dot {
+      width: 12px;
+      height: 12px;
+      border-radius: 50%;
+      background: rgba(255,255,255,0.3);
+      cursor: pointer;
+      transition: all 0.3s;
+    }
+
+    .dot.active {
+      background: var(--cyan);
+      box-shadow: 0 0 15px var(--cyan);
+      transform: scale(1.3);
+    }
+
+    /* Timeline verticale */
+    .timeline-section {
+      position: relative;
+      padding: 100px 20px;
+      z-index: 1;
+    }
+
+    .timeline-title {
+      text-align: center;
+      font-size: clamp(2.5rem, 5vw, 4rem);
+      font-weight: 900;
+      background: linear-gradient(90deg, var(--yellow), var(--magenta));
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+      background-clip: text;
+      margin-bottom: 80px;
+    }
+
+    .timeline {
+      max-width: 1000px;
+      margin: 0 auto;
+      position: relative;
+    }
+
+    .timeline::before {
+      content: '';
+      position: absolute;
+      left: 50%;
+      top: 0;
+      bottom: 0;
+      width: 4px;
+      background: linear-gradient(180deg, var(--cyan), var(--yellow), var(--magenta), var(--green));
+      transform: translateX(-50%);
+      box-shadow: 0 0 20px rgba(0,255,255,0.5);
+    }
+
+    .timeline-item {
+      position: relative;
+      margin-bottom: 80px;
+      opacity: 0;
+      transform: translateY(50px);
+      transition: all 0.6s ease-out;
+    }
+
+    .timeline-item.visible {
+      opacity: 1;
+      transform: translateY(0);
+    }
+
+    .timeline-item:nth-child(odd) .timeline-content {
+      margin-left: 0;
+      margin-right: calc(50% + 40px);
+      text-align: right;
+    }
+
+    .timeline-item:nth-child(even) .timeline-content {
+      margin-left: calc(50% + 40px);
+      margin-right: 0;
+      text-align: left;
+    }
+
+    .timeline-dot {
+      position: absolute;
+      left: 50%;
+      top: 20px;
+      width: 24px;
+      height: 24px;
+      border-radius: 50%;
+      background: var(--dot-color);
+      border: 4px solid #000;
+      transform: translateX(-50%);
+      box-shadow: 0 0 30px var(--dot-color);
+      z-index: 2;
+    }
+
+    .timeline-item:nth-child(1) { --dot-color: var(--cyan); }
+    .timeline-item:nth-child(2) { --dot-color: var(--yellow); }
+    .timeline-item:nth-child(3) { --dot-color: var(--magenta); }
+    .timeline-item:nth-child(4) { --dot-color: var(--green); }
+    .timeline-item:nth-child(5) { --dot-color: var(--cyan); }
+    .timeline-item:nth-child(6) { --dot-color: var(--yellow); }
+    .timeline-item:nth-child(7) { --dot-color: var(--magenta); }
+
+    .timeline-content {
+      background: rgba(0,0,0,0.7);
+      border: 2px solid var(--dot-color);
+      border-radius: 20px;
+      padding: 30px;
+      backdrop-filter: blur(10px);
+      box-shadow: 0 10px 40px rgba(0,0,0,0.5);
+      transition: all 0.3s;
+    }
+
+    .timeline-content:hover {
+      transform: scale(1.05);
+      box-shadow: 0 0 40px var(--dot-color);
+    }
+
+    .timeline-year {
+      font-size: 2.5rem;
+      font-weight: 900;
+      color: var(--dot-color);
+      text-shadow: 0 0 20px var(--dot-color);
+      margin-bottom: 15px;
+    }
+
+    .timeline-event {
+      font-size: 1.3rem;
+      font-weight: 700;
+      color: white;
+      margin-bottom: 10px;
+    }
+
+    .timeline-desc {
+      font-size: 1rem;
+      color: rgba(255,255,255,0.7);
+      line-height: 1.6;
+    }
+
+    /* Stats Section */
+    .stats-section {
+      position: relative;
+      padding: 100px 20px;
+      z-index: 1;
+      background: linear-gradient(180deg, transparent, rgba(0,0,0,0.5), transparent);
+    }
+
+    .stats-grid {
+      max-width: 1200px;
+      margin: 0 auto;
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(250px, 1fr));
+      gap: 40px;
+    }
+
+    .stat-card {
+      text-align: center;
+      padding: 40px 20px;
+      background: rgba(0,0,0,0.7);
+      border: 2px solid var(--stat-color);
+      border-radius: 20px;
+      backdrop-filter: blur(10px);
+      box-shadow: 0 0 30px var(--stat-color);
+      transition: all 0.3s;
+      opacity: 0;
+      transform: scale(0.8);
+      animation: popIn 0.6s ease-out forwards;
+    }
+
+    .stat-card:nth-child(1) { --stat-color: var(--cyan); animation-delay: 0.2s; }
+    .stat-card:nth-child(2) { --stat-color: var(--yellow); animation-delay: 0.4s; }
+    .stat-card:nth-child(3) { --stat-color: var(--magenta); animation-delay: 0.6s; }
+
+    @keyframes popIn {
+      to { opacity: 1; transform: scale(1); }
+    }
+
+    .stat-card:hover {
+      transform: scale(1.1) rotate(2deg);
+      box-shadow: 0 0 50px var(--stat-color);
+    }
+
+    .stat-number {
+      font-size: 4rem;
+      font-weight: 900;
+      color: var(--stat-color);
+      text-shadow: 0 0 30px var(--stat-color);
+      margin-bottom: 15px;
+      display: block;
+    }
+
+    .stat-label {
+      font-size: 1.2rem;
+      color: rgba(255,255,255,0.8);
+      font-weight: 600;
+    }
+
+    /* Sweep transition */
+    #sweep {
+      position: fixed;
+      top: 0;
+      left: 0;
+      width: 120%;
+      height: 100%;
+      background: linear-gradient(90deg,
+        transparent 0%,
+        rgba(255, 0, 255, 0.95) 25%,
+        rgba(0, 255, 255, 0.95) 45%,
+        rgba(255, 215, 0, 0.95) 65%,
+        transparent 100%
+      );
+      pointer-events: none;
+      z-index: 9999;
+      transform: translateX(-120%);
+      transition: transform 0.6s ease-out;
+    }
+    
+    #sweep.active {
+      transform: translateX(120%);
+    }
+
+    /* ========== RESPONSIVE ========== */
+    @media (max-width: 768px) {
+      nav {
+        flex-wrap: wrap;
+        gap: 15px;
+        padding: 12px 20px;
+        top: 15px;
+        width: 90%;
+      }
+
+      nav a {
+        font-size: 0.85rem;
+      }
+
+      .page-title {
+        font-size: 0.9rem;
+        top: 15px;
+        left: 15px;
+      }
+
+      .lang-toggle {
+        top: 80px;
+        right: 15px;
+        padding: 8px 16px;
+        font-size: 0.8rem;
+      }
+
+      .hero {
+        padding-top: 140px;
+      }
+
+      .hero-photo {
+        width: 150px;
+        height: 150px;
+      }
+
+      .hero-badges {
+        gap: 10px;
+      }
+
+      .badge {
+        font-size: 0.8rem;
+        padding: 8px 16px;
+      }
+
+      .quote-text {
+        font-size: 1.3rem;
+      }
+
+      .timeline::before {
+        left: 20px;
+      }
+
+      .timeline-item:nth-child(odd) .timeline-content,
+      .timeline-item:nth-child(even) .timeline-content {
+        margin-left: 60px;
+        margin-right: 0;
+        text-align: left;
+      }
+
+      .timeline-dot {
+        left: 20px;
+      }
+
+      .timeline-year {
+        font-size: 2rem;
+      }
+
+      .timeline-event {
+        font-size: 1.1rem;
+      }
+
+      .stats-grid {
+        grid-template-columns: 1fr;
+        gap: 30px;
+      }
+
+      .stat-number {
+        font-size: 3rem;
+      }
+    }
+  </style>
+</head>
+
+<body>
+  <!-- Sweep transition -->
+  <div id="sweep"></div>
+
+  <!-- Background réseau -->
+  <canvas id="networkCanvas"></canvas>
+
+  <!-- Titre de page -->
+  <div class="page-title" data-fr="BIOGRAPHIE" data-en="BIOGRAPHY">BIOGRAPHIE</div>
+
+  <!-- Bouton de traduction -->
+  <button class="lang-toggle" id="langToggle" data-fr="FR" data-en="EN">FR</button>
+
+  <!-- Navigation -->
+  <nav>
+    <a href="index.html" data-fr="Accueil" data-en="Home">Accueil</a>
+    <a href="biographie.html" data-fr="Biographie" data-en="Biography">Biographie</a>
+    <a href="travaux.html" data-fr="Travaux" data-en="Works">Travaux</a>
+    <a href="galerie.html" data-fr="Galerie" data-en="Gallery">Galerie</a>
+    <a href="apropos.html" data-fr="À propos" data-en="About">À propos</a>
+  </nav>
+
+  <!-- Hero Section -->
+  <section class="hero">
+    <div class="hero-content">
+      <!-- Photo de profil -->
+      <div class="hero-photo">
+        <img src="img/DavidMcCandless.webp" alt="David McCandless">
+      </div>
+
+      <h1 class="hero-name">DAVID McCANDLESS</h1>
+      <p class="hero-tagline" data-fr="Auteur • Data Journaliste • Designer d'Information" data-en="Author • Data Journalist • Information Designer">Auteur • Data Journaliste • Designer d'Information</p>
+      
+      <div class="hero-badges">
+        <div class="badge" data-fr="Auteur Best-Seller" data-en="Best-Selling Author">Auteur Best-Seller</div>
+        <div class="badge" data-fr="Webby Award" data-en="Webby Award">Webby Award</div>
+        <div class="badge" data-fr="Speaker TED" data-en="TED Speaker">Speaker TED</div>
+        <div class="badge" data-fr="Exposé au MoMA" data-en="Exhibited at MoMA">Exposé au MoMA</div>
+      </div>
+    </div>
+  </section>
+
+  <!-- Quote Carousel -->
+  <section class="quote-section">
+    <div class="quote-carousel" id="quoteCarousel">
+      <div class="quote active">
+        <p class="quote-text" data-fr="« Les données ne sont pas le nouveau pétrole, mais le nouveau sol. »" data-en="« Data is not the new oil, but the new soil. »">« Les données ne sont pas le nouveau pétrole, mais le nouveau sol. »</p>
+        <p class="quote-author">David McCandless</p>
+      </div>
+      <div class="quote">
+        <p class="quote-text" data-fr="« La visualisation de l'information est une nouvelle façon de voir le monde. »" data-en="« Information visualization is a new way of seeing the world. »">« La visualisation de l'information est une nouvelle façon de voir le monde. »</p>
+        <p class="quote-author">David McCandless</p>
+      </div>
+      <div class="quote">
+        <p class="quote-text" data-fr="« Transformer les données en designs qui révèlent les connexions cachées. »" data-en="« Transforming data into designs that reveal hidden connections. »">« Transformer les données en designs qui révèlent les connexions cachées. »</p>
+        <p class="quote-author">David McCandless</p>
+      </div>
+    </div>
+    <div class="quote-dots">
+      <div class="dot active" data-index="0"></div>
+      <div class="dot" data-index="1"></div>
+      <div class="dot" data-index="2"></div>
+    </div>
+  </section>
+
+  <!-- Timeline -->
+  <section class="timeline-section">
+    <h2 class="timeline-title" data-fr="PARCOURS" data-en="JOURNEY">PARCOURS</h2>
+    
+    <div class="timeline">
+      <div class="timeline-item">
+        <div class="timeline-dot"></div>
+        <div class="timeline-content">
+          <div class="timeline-year">1980s</div>
+          <div class="timeline-event" data-fr="Débuts dans le Gaming" data-en="Gaming Beginnings">Débuts dans le Gaming</div>
+          <p class="timeline-desc" data-fr="Rédacteur pour des magazines cultes comme Your Sinclair, PC Zone et PC Format. Hacker de jeux vidéo et chroniqueur de programmation." data-en="Writer for cult magazines like Your Sinclair, PC Zone and PC Format. Video game hacker and programming columnist.">Rédacteur pour des magazines cultes comme Your Sinclair, PC Zone et PC Format. Hacker de jeux vidéo et chroniqueur de programmation.</p>
+        </div>
+      </div>
+
+      <div class="timeline-item">
+        <div class="timeline-dot"></div>
+        <div class="timeline-content">
+          <div class="timeline-year">1995</div>
+          <div class="timeline-event" data-fr="Première Publication" data-en="First Publication">Première Publication</div>
+          <p class="timeline-desc" data-fr="Publication de TrekMaster, un livre de trivia basé sur Star Trek, marquant ses débuts d'auteur." data-en="Publication of TrekMaster, a trivia book based on Star Trek, marking his debut as an author.">Publication de TrekMaster, un livre de trivia basé sur Star Trek, marquant ses débuts d'auteur.</p>
+        </div>
+      </div>
+
+      <div class="timeline-item">
+        <div class="timeline-dot"></div>
+        <div class="timeline-content">
+          <div class="timeline-year">2000s</div>
+          <div class="timeline-event" data-fr="Journaliste & Créatif" data-en="Journalist & Creative">Journaliste & Créatif</div>
+          <p class="timeline-desc" data-fr="Travaille pour The Guardian et Wired. Cumule les casquettes : rédacteur web, scénariste comique, directeur de création et copywriter conceptuel." data-en="Works for The Guardian and Wired. Wears many hats: web editor, comedy writer, creative director and conceptual copywriter.">Travaille pour The Guardian et Wired. Cumule les casquettes : rédacteur web, scénariste comique, directeur de création et copywriter conceptuel.</p>
+        </div>
+      </div>
+
+      <div class="timeline-item">
+        <div class="timeline-dot"></div>
+        <div class="timeline-content">
+          <div class="timeline-year">2009</div>
+          <div class="timeline-event" data-fr="Information is Beautiful" data-en="Information is Beautiful">Information is Beautiful</div>
+          <p class="timeline-desc" data-fr="Lancement du blog et publication du livre révolutionnaire qui définit les standards de la datavisualisation moderne. Best-seller mondial traduit dans plus de 15 langues." data-en="Launch of the blog and publication of the revolutionary book that defines modern data visualization standards. Global bestseller translated into over 15 languages.">Lancement du blog et publication du livre révolutionnaire qui définit les standards de la datavisualisation moderne. Best-seller mondial traduit dans plus de 15 langues.</p>
+        </div>
+      </div>
+
+      <div class="timeline-item">
+        <div class="timeline-dot"></div>
+        <div class="timeline-content">
+          <div class="timeline-year">2014</div>
+          <div class="timeline-event" data-fr="Knowledge is Beautiful" data-en="Knowledge is Beautiful">Knowledge is Beautiful</div>
+          <p class="timeline-desc" data-fr="Publie son second opus majeur, une cartographie visuelle du savoir humain. Remporte le Webby Award et est traduit dans plus de 20 langues." data-en="Publishes his second major opus, a visual mapping of human knowledge. Wins the Webby Award and is translated into over 20 languages.">Publie son second opus majeur, une cartographie visuelle du savoir humain. Remporte le Webby Award et est traduit dans plus de 20 langues.</p>
+        </div>
+      </div>
+
+      <div class="timeline-item">
+        <div class="timeline-dot"></div>
+        <div class="timeline-content">
+          <div class="timeline-year">2010s</div>
+          <div class="timeline-event" data-fr="Reconnaissance Mondiale" data-en="Global Recognition">Reconnaissance Mondiale</div>
+          <p class="timeline-desc" data-fr="Expositions au MoMA New York, Tate Britain et Wellcome Trust. Publications dans plus de 40 médias internationaux. Créateur des Information is Beautiful Awards." data-en="Exhibitions at MoMA New York, Tate Britain and Wellcome Trust. Publications in over 40 international media. Creator of the Information is Beautiful Awards.">Expositions au MoMA New York, Tate Britain et Wellcome Trust. Publications dans plus de 40 médias internationaux. Créateur des Information is Beautiful Awards.</p>
+        </div>
+      </div>
+
+      <div class="timeline-item">
+        <div class="timeline-dot"></div>
+        <div class="timeline-content">
+          <div class="timeline-year">2022</div>
+          <div class="timeline-event" data-fr="Beautiful News" data-en="Beautiful News">Beautiful News</div>
+          <p class="timeline-desc" data-fr="Dernier ouvrage majeur célébrant les actualités positives et les avancées scientifiques, environnementales et sociales de notre époque." data-en="Latest major work celebrating positive news and scientific, environmental and social advances of our time.">Dernier ouvrage majeur célébrant les actualités positives et les avancées scientifiques, environnementales et sociales de notre époque.</p>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- Stats -->
+  <section class="stats-section">
+    <div class="stats-grid">
+      <div class="stat-card">
+        <span class="stat-number">4</span>
+        <div class="stat-label" data-fr="Livres Best-Sellers" data-en="Best-Selling Books">Livres Best-Sellers</div>
+      </div>
+      <div class="stat-card">
+        <span class="stat-number">40+</span>
+        <div class="stat-label" data-fr="Publications Internationales" data-en="International Publications">Publications Internationales</div>
+      </div>
+      <div class="stat-card">
+        <span class="stat-number">25+</span>
+        <div class="stat-label" data-fr="Années de Carrière" data-en="Years of Career">Années de Carrière</div>
+      </div>
+    </div>
+  </section>
+
+  <script>
+    /* ========== Background Network ========== */
+    const canvas = document.getElementById('networkCanvas');
+    const ctx = canvas.getContext('2d');
+    
+    let width, height;
+    function resizeCanvas() {
+      width = canvas.width = window.innerWidth;
+      height = canvas.height = window.innerHeight;
+    }
+    resizeCanvas();
+    window.addEventListener('resize', resizeCanvas);
+
+    const colors = ['#FFD700', '#00FFFF', '#FF00FF', '#00FF7F'];
+
+    class Node {
+      constructor() {
+        this.x = Math.random() * width;
+        this.y = Math.random() * height;
+        this.vx = (Math.random() - 0.5) * 0.5;
+        this.vy = (Math.random() - 0.5) * 0.5;
+        this.radius = Math.random() * 3 + 2;
+        this.color = colors[Math.floor(Math.random() * colors.length)];
+      }
+
+      update() {
+        this.x += this.vx;
+        this.y += this.vy;
+        if (this.x < 0 || this.x > width) this.vx *= -1;
+        if (this.y < 0 || this.y > height) this.vy *= -1;
+      }
+
+      draw() {
+        ctx.beginPath();
+        ctx.arc(this.x, this.y, this.radius, 0, Math.PI * 2);
+        ctx.fillStyle = this.color;
+        ctx.globalAlpha = 0.6;
+        ctx.shadowBlur = 10;
+        ctx.shadowColor = this.color;
+        ctx.fill();
+        ctx.shadowBlur = 0;
+        ctx.globalAlpha = 1;
+      }
+    }
+
+    const nodes = [];
+    for (let i = 0; i < 60; i++) {
+      nodes.push(new Node());
+    }
+
+    function drawConnections() {
+      for (let i = 0; i < nodes.length; i++) {
+        for (let j = i + 1; j < nodes.length; j++) {
+          const dx = nodes[i].x - nodes[j].x;
+          const dy = nodes[i].y - nodes[j].y;
+          const dist = Math.sqrt(dx * dx + dy * dy);
+          if (dist < 150) {
+            ctx.beginPath();
+            ctx.moveTo(nodes[i].x, nodes[i].y);
+            ctx.lineTo(nodes[j].x, nodes[j].y);
+            ctx.strokeStyle = nodes[i].color;
+            ctx.globalAlpha = (1 - dist / 150) * 0.2;
+            ctx.lineWidth = 1;
+            ctx.stroke();
+            ctx.globalAlpha = 1;
+          }
+        }
+      }
+    }
+
+    function animate() {
+      ctx.fillStyle = 'rgba(0,0,0,0.05)';
+      ctx.fillRect(0, 0, width, height);
+      drawConnections();
+      nodes.forEach(node => {
+        node.update();
+        node.draw();
+      });
+      requestAnimationFrame(animate);
+    }
+    animate();
+
+    /* ========== Quote Carousel ========== */
+    const quotes = document.querySelectorAll('.quote');
+    const dots = document.querySelectorAll('.dot');
+    let currentQuote = 0;
+
+    function showQuote(index) {
+      quotes.forEach(q => q.classList.remove('active'));
+      dots.forEach(d => d.classList.remove('active'));
+      quotes[index].classList.add('active');
+      dots[index].classList.add('active');
+    }
+
+    dots.forEach(dot => {
+      dot.addEventListener('click', () => {
+        currentQuote = parseInt(dot.dataset.index);
+        showQuote(currentQuote);
+      });
+    });
+
+    setInterval(() => {
+      currentQuote = (currentQuote + 1) % quotes.length;
+      showQuote(currentQuote);
+    }, 5000);
+
+    /* ========== Timeline Scroll Animation ========== */
+    const observer = new IntersectionObserver(entries => {
+      entries.forEach(entry => {
+        if (entry.isIntersecting) {
+          entry.target.classList.add('visible');
+        }
+      });
+    }, { threshold: 0.2 });
+
+    document.querySelectorAll('.timeline-item').forEach(item => {
+      observer.observe(item);
+    });
+
+    /* ========== Language Toggle ========== */
+    let currentLang = 'fr';
+    const langToggle = document.getElementById('langToggle');
+    
+    langToggle.addEventListener('click', () => {
+      currentLang = currentLang === 'fr' ? 'en' : 'fr';
+      updateLanguage();
+    });
+
+    function updateLanguage() {
+      document.querySelectorAll('[data-fr][data-en]').forEach(el => {
+        if (!el.classList.contains('lang-toggle')) {
+          el.textContent = el.getAttribute(`data-${currentLang}`);
+        }
+      });
+      langToggle.textContent = currentLang.toUpperCase();
+    }
+
+    /* ========== Navigation Transition ========== */
+    const sweep = document.getElementById('sweep');
+    document.querySelectorAll('a[href$=".html"]').forEach(link => {
+      link.addEventListener('click', (e) => {
+        e.preventDefault();
+        const href = link.getAttribute('href');
+        sweep.classList.add('active');
+        setTimeout(() => window.location = href, 300);
+      });
+    });
+  </script>
+</body>
+</html>

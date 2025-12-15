@@ -1,0 +1,1153 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Travaux — David McCandless</title>
+
+  <style>
+    :root{
+      --cyan:#00FFFF;
+      --yellow:#FFD700;
+      --magenta:#FF00FF;
+      --green:#00FF7F;
+      --bg:#000;
+    }
+    
+    *{box-sizing:border-box; margin:0; padding:0;}
+    
+    body {
+      background: var(--bg);
+      color: white;
+      font-family: "Helvetica Neue", Arial, sans-serif;
+      overflow-x: hidden;
+      min-height: 100vh;
+    }
+
+    /* Background canvas */
+    #networkCanvas {
+      position: fixed;
+      top: 0;
+      left: 0;
+      width: 100%;
+      height: 100%;
+      z-index: 0;
+    }
+
+    /* Navigation */
+    nav {
+      position: fixed;
+      top: 20px;
+      left: 50%;
+      transform: translateX(-50%);
+      z-index: 100;
+      display: flex;
+      gap: 25px;
+      background: rgba(0,0,0,0.6);
+      padding: 15px 30px;
+      border-radius: 50px;
+      backdrop-filter: blur(10px);
+      border: 1px solid rgba(255,255,255,0.1);
+    }
+    
+    nav a {
+      color: var(--cyan);
+      text-decoration: none;
+      font-weight: 700;
+      font-size: 0.95rem;
+      transition: all 0.3s;
+      position: relative;
+    }
+    
+    nav a::after {
+      content: '';
+      position: absolute;
+      bottom: -5px;
+      left: 0;
+      width: 0;
+      height: 2px;
+      background: var(--yellow);
+      transition: width 0.3s;
+    }
+    
+    nav a:hover {
+      color: var(--yellow);
+    }
+    
+    nav a:hover::after {
+      width: 100%;
+    }
+
+    .page-title {
+      position: fixed;
+      top: 20px;
+      left: 20px;
+      z-index: 101;
+      font-size: 1.1rem;
+      font-weight: 700;
+      color: var(--yellow);
+      text-shadow: 0 0 15px var(--yellow);
+      letter-spacing: 2px;
+      opacity: 0.8;
+      transition: opacity 0.3s;
+    }
+
+    .page-title:hover {
+      opacity: 1;
+    }
+
+    /* Bouton de traduction */
+    .lang-toggle {
+      position: fixed;
+      top: 20px;
+      right: 20px;
+      z-index: 101;
+      background: rgba(0,0,0,0.7);
+      border: 2px solid var(--cyan);
+      color: var(--cyan);
+      padding: 12px 24px;
+      border-radius: 25px;
+      font-weight: 700;
+      font-size: 0.9rem;
+      cursor: pointer;
+      transition: all 0.3s;
+      backdrop-filter: blur(10px);
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      box-shadow: 0 0 20px rgba(0,255,255,0.3);
+    }
+
+    .lang-toggle:hover {
+      background: var(--cyan);
+      color: #000;
+      transform: scale(1.05);
+      box-shadow: 0 0 30px rgba(0,255,255,0.5);
+    }
+
+    .lang-toggle::before {
+      content: '🌐';
+      font-size: 1.2rem;
+    }
+
+    /* Container principal */
+    .main-container {
+      position: relative;
+      z-index: 1;
+      min-height: 100vh;
+      padding: 100px 20px 50px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+    }
+
+    /* Timeline horizontale interactive */
+    .timeline-container {
+      width: 90%;
+      max-width: 1400px;
+      margin: 0 auto 100px;
+      position: relative;
+    }
+
+    .timeline-header {
+      text-align: center;
+      margin-bottom: 50px;
+      opacity: 0;
+      animation: fadeInDown 1s ease-out 0.2s forwards;
+    }
+
+    @keyframes fadeInDown {
+      from { opacity: 0; transform: translateY(-30px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+
+    .timeline-header h1 {
+      font-size: clamp(2.5rem, 5vw, 4rem);
+      font-weight: 900;
+      background: linear-gradient(90deg, var(--cyan), var(--yellow), var(--magenta), var(--green));
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+      background-clip: text;
+      margin-bottom: 15px;
+    }
+
+    .timeline-header p {
+      font-size: 1.2rem;
+      color: rgba(255,255,255,0.7);
+    }
+
+    /* Timeline visuelle */
+    .timeline-track {
+      position: relative;
+      height: 8px;
+      background: linear-gradient(90deg, var(--cyan), var(--yellow), var(--magenta), var(--green));
+      border-radius: 10px;
+      margin: 40px 0 80px;
+      box-shadow: 0 0 20px rgba(0,255,255,0.3);
+      opacity: 0;
+      animation: expandLine 1.5s ease-out 0.5s forwards;
+    }
+
+    @keyframes expandLine {
+      from { opacity: 0; transform: scaleX(0); }
+      to { opacity: 1; transform: scaleX(1); }
+    }
+
+    /* Nœuds de la timeline */
+    .timeline-nodes {
+      position: relative;
+      display: flex;
+      justify-content: space-between;
+      padding: 0 20px;
+    }
+
+    .timeline-node {
+      position: relative;
+      cursor: pointer;
+      opacity: 0;
+      animation: popIn 0.6s cubic-bezier(0.68, -0.55, 0.265, 1.55) forwards;
+      z-index: 1;
+    }
+
+    .timeline-node:nth-child(1) { animation-delay: 0.8s; }
+    .timeline-node:nth-child(2) { animation-delay: 1s; }
+    .timeline-node:nth-child(3) { animation-delay: 1.2s; }
+
+    @keyframes popIn {
+      from { opacity: 0; transform: translateY(50px) scale(0); }
+      to { opacity: 1; transform: translateY(0) scale(1); }
+    }
+
+    .node-circle {
+      width: 90px;
+      height: 90px;
+      border-radius: 50%;
+      background: rgba(0,0,0,0.9);
+      border: 4px solid var(--node-color);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 1.2rem;
+      font-weight: 900;
+      color: var(--node-color);
+      box-shadow: 0 0 30px var(--node-color);
+      transition: all 0.4s cubic-bezier(0.175, 0.885, 0.32, 1.275);
+      position: relative;
+      margin: 0 auto;
+    }
+
+    .timeline-node:hover .node-circle {
+      transform: scale(1.3);
+      box-shadow: 0 0 50px var(--node-color);
+      z-index: 10;
+    }
+
+    .timeline-node.active .node-circle {
+      background: var(--node-color);
+      color: #000;
+      transform: scale(1.2);
+    }
+
+    .timeline-node:nth-child(1) { --node-color: var(--cyan); }
+    .timeline-node:nth-child(2) { --node-color: var(--yellow); }
+    .timeline-node:nth-child(3) { --node-color: var(--green); }
+
+    .node-title {
+      position: absolute;
+      bottom: 130px;
+      left: 50%;
+      transform: translateX(-50%);
+      font-size: 1rem;
+      font-weight: 700;
+      color: white;
+      white-space: nowrap;
+      opacity: 0;
+      transition: all 0.3s;
+      text-align: center;
+      background: rgba(0,0,0,0.9);
+      padding: 10px 20px;
+      border-radius: 10px;
+      border: 2px solid var(--node-color);
+      pointer-events: none;
+      max-width: 200px;
+      white-space: normal;
+      line-height: 1.3;
+    }
+
+    .timeline-node:hover .node-title {
+      opacity: 1;
+      bottom: 140px;
+    }
+
+    /* Sélecteur pour 2014 */
+    .work-selector {
+      margin-bottom: 30px;
+      text-align: center;
+    }
+
+    .selector-label {
+      font-size: 1.1rem;
+      color: rgba(255,255,255,0.7);
+      margin-bottom: 15px;
+      display: block;
+    }
+
+    .selector-buttons {
+      display: flex;
+      gap: 15px;
+      justify-content: center;
+      flex-wrap: wrap;
+    }
+
+    .selector-btn {
+      background: rgba(0,0,0,0.7);
+      border: 2px solid var(--detail-color);
+      color: var(--detail-color);
+      padding: 12px 24px;
+      border-radius: 25px;
+      font-weight: 700;
+      font-size: 0.95rem;
+      cursor: pointer;
+      transition: all 0.3s;
+      box-shadow: 0 0 15px rgba(0,0,0,0.3);
+    }
+
+    .selector-btn:hover {
+      background: var(--detail-color);
+      color: #000;
+      transform: scale(1.05);
+      box-shadow: 0 0 25px var(--detail-color);
+    }
+
+    .selector-btn.active {
+      background: var(--detail-color);
+      color: #000;
+      box-shadow: 0 0 30px var(--detail-color);
+    }
+
+    /* Zone de détail en bas - SCROLLABLE avec fond fixe */
+    .detail-zone {
+      width: 90%;
+      max-width: 1200px;
+      max-height: 500px;
+      position: relative;
+      border-radius: 20px;
+      margin-bottom: 50px;
+      overflow: hidden;
+    }
+
+    /* Fond fixe qui ne bouge pas */
+    .detail-zone::before {
+      content: '';
+      position: absolute;
+      inset: 0;
+      background: linear-gradient(135deg, rgba(0,0,0,0.85) 0%, rgba(0,0,0,0.6) 100%);
+      backdrop-filter: blur(15px);
+      border: 2px solid rgba(255,255,255,0.1);
+      border-radius: 20px;
+      pointer-events: none;
+      z-index: 0;
+    }
+
+    .detail-zone::after {
+      content: '';
+      position: absolute;
+      inset: 0;
+      background: var(--detail-color);
+      opacity: 0.05;
+      pointer-events: none;
+      z-index: 0;
+    }
+
+    .detail-scroll {
+      position: relative;
+      z-index: 1;
+      max-height: 500px;
+      overflow-y: auto;
+      overflow-x: hidden;
+      padding: 50px 60px;
+    }
+
+    .detail-scroll::-webkit-scrollbar {
+      width: 10px;
+    }
+
+    .detail-scroll::-webkit-scrollbar-track {
+      background: rgba(255,255,255,0.05);
+      border-radius: 10px;
+    }
+
+    .detail-scroll::-webkit-scrollbar-thumb {
+      background: var(--detail-color);
+      border-radius: 10px;
+      box-shadow: 0 0 10px var(--detail-color);
+    }
+
+    .detail-scroll::-webkit-scrollbar-thumb:hover {
+      background: var(--detail-color);
+      box-shadow: 0 0 20px var(--detail-color);
+    }
+
+    .detail-content {
+      opacity: 0;
+      transform: translateY(30px);
+      transition: all 0.6s cubic-bezier(0.175, 0.885, 0.32, 1.275);
+    }
+
+    .detail-content.active {
+      opacity: 1;
+      transform: translateY(0);
+    }
+
+    /* Layout avec image */
+    .detail-header {
+      display: grid;
+      grid-template-columns: 250px 1fr;
+      gap: 40px;
+      margin-bottom: 40px;
+      align-items: start;
+    }
+
+    .detail-image {
+      width: 250px;
+      height: 350px;
+      background: rgba(255,255,255,0.05);
+      border-radius: 15px;
+      border: 3px solid var(--detail-color);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      box-shadow: 0 10px 40px rgba(0,0,0,0.5);
+      position: relative;
+      overflow: hidden;
+    }
+
+    .detail-image img {
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+    }
+
+    .detail-info h2 {
+      font-size: clamp(1.8rem, 4vw, 3rem);
+      font-weight: 900;
+      color: var(--detail-color);
+      text-shadow: 0 0 30px var(--detail-color);
+      margin-bottom: 10px;
+      line-height: 1.2;
+    }
+
+    .detail-subtitle {
+      font-size: 1rem;
+      color: rgba(255,255,255,0.6);
+      margin-bottom: 15px;
+      font-weight: 600;
+    }
+
+    .detail-year {
+      font-size: 1.3rem;
+      color: rgba(255,255,255,0.5);
+      font-weight: 700;
+      margin-bottom: 20px;
+      display: block;
+    }
+
+    .detail-description {
+      font-size: 1.2rem;
+      line-height: 1.8;
+      color: rgba(255,255,255,0.95);
+      margin-bottom: 20px;
+      font-weight: 500;
+    }
+
+    .detail-full {
+      font-size: 1.05rem;
+      line-height: 1.8;
+      color: rgba(255,255,255,0.85);
+      margin-bottom: 0;
+    }
+
+    /* Placeholder initial */
+    .placeholder {
+      text-align: center;
+      padding: 80px 20px;
+      opacity: 0;
+      animation: fadeIn 1s ease-out 1.6s forwards;
+    }
+
+    @keyframes fadeIn {
+      from { opacity: 0; }
+      to { opacity: 1; }
+    }
+
+    .placeholder-icon {
+      font-size: 5rem;
+      margin-bottom: 20px;
+      opacity: 0.3;
+      animation: float 3s ease-in-out infinite;
+    }
+
+    @keyframes float {
+      0%, 100% { transform: translateY(0); }
+      50% { transform: translateY(-20px); }
+    }
+
+    .placeholder h3 {
+      font-size: 2rem;
+      color: rgba(255,255,255,0.5);
+      margin-bottom: 10px;
+    }
+
+    .placeholder p {
+      font-size: 1.2rem;
+      color: rgba(255,255,255,0.4);
+    }
+
+    /* Sweep transition */
+    #sweep {
+      position: fixed;
+      top: 0;
+      left: 0;
+      width: 120%;
+      height: 100%;
+      background: linear-gradient(90deg,
+        transparent 0%,
+        rgba(255, 215, 0, 0.95) 25%,
+        rgba(0, 255, 255, 0.95) 45%,
+        rgba(255, 0, 255, 0.95) 65%,
+        transparent 100%
+      );
+      pointer-events: none;
+      z-index: 9999;
+      transform: translateX(-120%);
+      transition: transform 0.6s ease-out;
+    }
+    
+    #sweep.active {
+      transform: translateX(120%);
+    }
+
+    /* ========== RESPONSIVE ========== */
+    
+    /* Tablettes */
+    @media (max-width: 1024px) {
+      .main-container {
+        padding: 80px 15px 40px;
+      }
+
+      .timeline-container {
+        margin-bottom: 60px;
+      }
+
+      .timeline-header h1 {
+        font-size: 2.5rem;
+      }
+
+      .timeline-header p {
+        font-size: 1rem;
+      }
+
+      .detail-header {
+        grid-template-columns: 200px 1fr;
+        gap: 30px;
+      }
+
+      .detail-image {
+        width: 200px;
+        height: 280px;
+      }
+
+      .detail-scroll {
+        padding: 40px 40px;
+      }
+
+      .lang-toggle {
+        padding: 10px 20px;
+        font-size: 0.85rem;
+      }
+    }
+
+    /* Mobile */
+    @media (max-width: 768px) {
+      nav {
+        flex-wrap: wrap;
+        gap: 15px;
+        padding: 12px 20px;
+        top: 15px;
+        width: 90%;
+      }
+
+      nav a {
+        font-size: 0.85rem;
+      }
+
+      .page-title {
+        font-size: 0.9rem;
+        top: 15px;
+        left: 15px;
+      }
+
+      .lang-toggle {
+        top: 80px;
+        right: 15px;
+        padding: 8px 16px;
+        font-size: 0.8rem;
+      }
+
+      .main-container {
+        padding: 140px 10px 30px;
+      }
+
+      .timeline-container {
+        margin-bottom: 40px;
+      }
+
+      .timeline-header h1 {
+        font-size: 2rem;
+      }
+
+      .timeline-header p {
+        font-size: 0.95rem;
+      }
+
+      /* Timeline en grille sur mobile */
+      .timeline-track {
+        display: none;
+      }
+
+      .timeline-nodes {
+        display: grid;
+        grid-template-columns: repeat(2, 1fr);
+        gap: 30px;
+        padding: 0;
+      }
+
+      .node-circle {
+        width: 70px;
+        height: 70px;
+        font-size: 1rem;
+      }
+
+      .timeline-node:hover .node-circle {
+        transform: scale(1.15);
+      }
+
+      .node-title {
+        position: static;
+        transform: none;
+        margin-top: 12px;
+        opacity: 1;
+        background: none;
+        border: none;
+        padding: 0;
+        font-size: 0.9rem;
+        max-width: 100%;
+      }
+
+      .timeline-node:hover .node-title {
+        bottom: auto;
+      }
+
+      .selector-buttons {
+        flex-direction: column;
+        align-items: stretch;
+      }
+
+      .selector-btn {
+        width: 100%;
+      }
+
+      /* Zone de détail mobile */
+      .detail-zone {
+        width: 95%;
+        max-height: none;
+        min-height: 400px;
+      }
+
+      .detail-scroll {
+        max-height: none;
+        padding: 30px 20px;
+      }
+
+      .detail-header {
+        grid-template-columns: 1fr;
+        gap: 25px;
+        text-align: center;
+      }
+
+      .detail-image {
+        width: 200px;
+        height: 280px;
+        margin: 0 auto;
+      }
+
+      .detail-info h2 {
+        font-size: 1.8rem;
+      }
+
+      .detail-subtitle {
+        font-size: 0.9rem;
+      }
+
+      .detail-year {
+        font-size: 1.1rem;
+      }
+
+      .detail-description {
+        font-size: 1.05rem;
+      }
+
+      .detail-full {
+        font-size: 0.95rem;
+      }
+
+      .placeholder {
+        padding: 60px 15px;
+      }
+
+      .placeholder-icon {
+        font-size: 4rem;
+      }
+
+      .placeholder h3 {
+        font-size: 1.5rem;
+      }
+
+      .placeholder p {
+        font-size: 1rem;
+      }
+    }
+
+    /* Très petit mobile */
+    @media (max-width: 480px) {
+      .timeline-nodes {
+        grid-template-columns: 1fr;
+        gap: 25px;
+      }
+
+      .node-circle {
+        width: 80px;
+        height: 80px;
+      }
+
+      .detail-image {
+        width: 180px;
+        height: 250px;
+      }
+
+      .detail-info h2 {
+        font-size: 1.5rem;
+      }
+    }
+  </style>
+</head>
+
+<body>
+  <!-- Sweep transition -->
+  <div id="sweep"></div>
+
+  <!-- Background réseau de données -->
+  <canvas id="networkCanvas"></canvas>
+
+  <!-- Titre de page -->
+  <div class="page-title" data-fr="TRAVAUX" data-en="WORKS">TRAVAUX</div>
+
+  <!-- Bouton de traduction -->
+  <button class="lang-toggle" id="langToggle" data-fr="FR" data-en="EN">FR</button>
+
+  <!-- Navigation -->
+  <nav>
+    <a href="index.html" data-fr="Accueil" data-en="Home">Accueil</a>
+    <a href="biographie.html" data-fr="Biographie" data-en="Biography">Biographie</a>
+    <a href="galerie.html" data-fr="Galerie" data-en="Gallery">Galerie</a>
+    <a href="apropos.html" data-fr="À propos" data-en="About">À propos</a>
+  </nav>
+
+  <!-- Container principal -->
+  <div class="main-container">
+    <!-- Timeline -->
+    <div class="timeline-container">
+      <div class="timeline-header">
+        <h1 data-fr="CHRONOLOGIE DES ŒUVRES" data-en="WORKS TIMELINE">CHRONOLOGIE DES ŒUVRES</h1>
+        <p data-fr="Une décennie de révolution visuelle" data-en="A decade of visual revolution">Une décennie de révolution visuelle</p>
+      </div>
+
+      <div class="timeline-track"></div>
+
+      <div class="timeline-nodes">
+        <div class="timeline-node" data-work="0">
+          <div class="node-circle">2009</div>
+          <div class="node-title">Information is Beautiful</div>
+        </div>
+
+        <div class="timeline-node" data-work="1">
+          <div class="node-circle">2014</div>
+          <div class="node-title" data-fr="Publications 2014" data-en="2014 Publications">Publications 2014</div>
+        </div>
+
+        <div class="timeline-node" data-work="3">
+          <div class="node-circle">2022</div>
+          <div class="node-title">Beautiful News</div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Zone de détail -->
+    <div class="detail-zone">
+      <div class="detail-scroll">
+        <div class="placeholder" id="placeholder">
+          <div class="placeholder-icon">📊</div>
+          <h3 data-fr="Explorez les œuvres" data-en="Explore the works">Explorez les œuvres</h3>
+          <p data-fr="Cliquez sur une année pour découvrir les détails" data-en="Click on a year to discover details">Cliquez sur une année pour découvrir les détails</p>
+        </div>
+
+        <div class="detail-content" id="detailContent"></div>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    /* ========== Réseau de nœuds en arrière-plan ========== */
+    const canvas = document.getElementById('networkCanvas');
+    const ctx = canvas.getContext('2d');
+    
+    let width, height;
+    function resizeCanvas() {
+      width = canvas.width = window.innerWidth;
+      height = canvas.height = window.innerHeight;
+    }
+    resizeCanvas();
+    window.addEventListener('resize', resizeCanvas);
+
+    const colors = ['#FFD700', '#00FFFF', '#FF00FF', '#00FF7F'];
+
+    class Node {
+      constructor() {
+        this.x = Math.random() * width;
+        this.y = Math.random() * height;
+        this.vx = (Math.random() - 0.5) * 0.5;
+        this.vy = (Math.random() - 0.5) * 0.5;
+        this.radius = Math.random() * 3 + 2;
+        this.color = colors[Math.floor(Math.random() * colors.length)];
+      }
+
+      update() {
+        this.x += this.vx;
+        this.y += this.vy;
+
+        if (this.x < 0 || this.x > width) this.vx *= -1;
+        if (this.y < 0 || this.y > height) this.vy *= -1;
+      }
+
+      draw() {
+        ctx.beginPath();
+        ctx.arc(this.x, this.y, this.radius, 0, Math.PI * 2);
+        ctx.fillStyle = this.color;
+        ctx.globalAlpha = 0.6;
+        ctx.shadowBlur = 10;
+        ctx.shadowColor = this.color;
+        ctx.fill();
+        ctx.shadowBlur = 0;
+        ctx.globalAlpha = 1;
+      }
+    }
+
+    const nodes = [];
+    for (let i = 0; i < 60; i++) {
+      nodes.push(new Node());
+    }
+
+    function drawConnections() {
+      for (let i = 0; i < nodes.length; i++) {
+        for (let j = i + 1; j < nodes.length; j++) {
+          const dx = nodes[i].x - nodes[j].x;
+          const dy = nodes[i].y - nodes[j].y;
+          const dist = Math.sqrt(dx * dx + dy * dy);
+
+          if (dist < 150) {
+            ctx.beginPath();
+            ctx.moveTo(nodes[i].x, nodes[i].y);
+            ctx.lineTo(nodes[j].x, nodes[j].y);
+            ctx.strokeStyle = nodes[i].color;
+            ctx.globalAlpha = (1 - dist / 150) * 0.2;
+            ctx.lineWidth = 1;
+            ctx.stroke();
+            ctx.globalAlpha = 1;
+          }
+        }
+      }
+    }
+
+    function animate() {
+      ctx.fillStyle = 'rgba(0,0,0,0.05)';
+      ctx.fillRect(0, 0, width, height);
+
+      drawConnections();
+
+      nodes.forEach(node => {
+        node.update();
+        node.draw();
+      });
+
+      requestAnimationFrame(animate);
+    }
+    animate();
+
+    /* ========== Gestion des travaux (BILINGUE) - COULEURS CORRIGÉES ========== */
+    const worksData = {
+      fr: [
+        {
+          id: 0,
+          year: '2009',
+          title: 'Information is Beautiful',
+          subtitle: 'Visual Miscellaneum (USA)',
+          description: 'L\'ouvrage qui a révolutionné la datavisualisation moderne.',
+          full: 'Premier ouvrage majeur de McCandless, ce livre présente des centaines d\'infographies complexes transformant des données brutes en œuvres visuelles élégantes. Il explore la santé, la politique, la culture pop, la science et la technologie avec une approche unique qui rend l\'information accessible sans perdre sa complexité. Traduit dans plus de 15 langues, il est devenu une référence académique mondiale et a défini les standards de la datavisualisation contemporaine.',
+          image: 'img/Info-B-cover.jpg',
+          color: colors[1] // CYAN
+        },
+        {
+          id: 1,
+          year: '2014',
+          title: 'Knowledge is Beautiful',
+          subtitle: '',
+          description: 'Cartographie visuelle du savoir humain et des connaissances.',
+          full: 'Ce livre pousse le concept encore plus loin en s\'attaquant à la connaissance elle-même. Organisé comme une carte du savoir humain, il navigue entre science, philosophie, psychologie, histoire et culture contemporaine avec des innovations visuelles majeures qui ont redéfini les standards du design de l\'information. L\'ouvrage a remporté plusieurs distinctions internationales dont le Webby Award et a été traduit dans plus de 20 langues. Chaque visualisation raconte une histoire unique sur notre compréhension du monde.',
+          image: 'img/Knowledge-is-beautiful-cover.jpg',
+          color: colors[0] // YELLOW (inversé)
+        },
+        {
+          id: 2,
+          year: '2014',
+          title: 'Datavision²',
+          subtitle: 'Édition Robert Laffont',
+          description: 'Seconde édition enrichie avec de nouvelles visualisations.',
+          full: 'Datavision² est une compilation actualisée et enrichie qui présente le meilleur du travail de McCandless avec de nouvelles créations exclusives. Cette édition française publiée chez Robert Laffont offre un regard unique sur les données mondiales, combinant rigueur analytique et beauté visuelle. Le livre explore des thématiques universelles à travers le prisme de la datavisualisation, rendant accessibles les enjeux contemporains complexes à tous les publics.',
+          image: 'img/Datavision2-cover.jpg',
+          color: colors[2] // MAGENTA (inversé)
+        },
+        {
+          id: 3,
+          year: '2022',
+          title: 'Beautiful News',
+          subtitle: '',
+          description: 'Un voyage visuel à travers les actualités positives du monde moderne.',
+          full: 'Beautiful News marque un tournant dans l\'œuvre de McCandless en se concentrant sur les actualités positives et les avancées remarquables de notre époque. Le livre visualise les progrès scientifiques, environnementaux, sociaux et technologiques qui façonnent positivement notre futur. Avec des visualisations sur la fusion nucléaire, le net-zero, l\'hydrogène et d\'autres avancées majeures, cet ouvrage nous arme de contexte et de compréhension face aux défis et opportunités de demain. Un antidote visuel au cynisme ambiant.',
+          image: 'img/Beautiful-News-cover.jpg',
+          color: colors[3] // GREEN
+        }
+      ],
+      en: [
+        {
+          id: 0,
+          year: '2009',
+          title: 'Information is Beautiful',
+          subtitle: 'Visual Miscellaneum (USA)',
+          description: 'The book that revolutionized modern data visualization.',
+          full: 'McCandless\'s first major work, this book presents hundreds of complex infographics transforming raw data into elegant visual artworks. It explores health, politics, pop culture, science and technology with a unique approach that makes information accessible without losing its complexity. Translated into over 15 languages, it has become a global academic reference and defined the standards of contemporary data visualization.',
+          image: 'img/Info-B-cover.jpg',
+          color: colors[1]
+        },
+        {
+          id: 1,
+          year: '2014',
+          title: 'Knowledge is Beautiful',
+          subtitle: '',
+          description: 'Visual mapping of human knowledge and understanding.',
+          full: 'This book pushes the concept even further by tackling knowledge itself. Organized as a map of human knowledge, it navigates between science, philosophy, psychology, history and contemporary culture with major visual innovations that redefined information design standards. The work has won several international awards including the Webby Award and has been translated into over 20 languages. Each visualization tells a unique story about our understanding of the world.',
+          image: 'img/Knowledge-is-beautiful-cover.jpg',
+          color: colors[0]
+        },
+        {
+          id: 2,
+          year: '2014',
+          title: 'Datavision²',
+          subtitle: 'Robert Laffont Edition',
+          description: 'Enriched second edition with new visualizations.',
+          full: 'Datavision² is an updated and enriched compilation presenting the best of McCandless\'s work with exclusive new creations. This French edition published by Robert Laffont offers a unique perspective on global data, combining analytical rigor and visual beauty. The book explores universal themes through the prism of data visualization, making complex contemporary issues accessible to all audiences.',
+          image: 'img/Datavision2-cover.jpg',
+          color: colors[2]
+        },
+        {
+          id: 3,
+          year: '2022',
+          title: 'Beautiful News',
+          subtitle: '',
+          description: 'A visual journey through positive news from the modern world.',
+          full: 'Beautiful News marks a turning point in McCandless\'s work by focusing on positive news and remarkable advances of our time. The book visualizes scientific, environmental, social and technological progress that positively shapes our future. With visualizations on nuclear fusion, net-zero, hydrogen and other major advances, this work arms us with context and understanding to face tomorrow\'s challenges and opportunities. A visual antidote to ambient cynicism.',
+          image: 'img/Beautiful-News-cover.jpg',
+          color: colors[3]
+        }
+      ]
+    };
+
+    /* ========== Gestion de la langue ========== */
+    let currentLang = 'fr';
+    const langToggle = document.getElementById('langToggle');
+    
+    langToggle.addEventListener('click', () => {
+      currentLang = currentLang === 'fr' ? 'en' : 'fr';
+      updateLanguage();
+    });
+
+    function updateLanguage() {
+      // Mettre à jour tous les éléments avec data-fr et data-en
+      document.querySelectorAll('[data-fr][data-en]').forEach(el => {
+        if (!el.classList.contains('lang-toggle')) {
+          el.textContent = el.getAttribute(`data-${currentLang}`);
+        }
+      });
+
+      // Mettre à jour le bouton de langue
+      langToggle.textContent = currentLang.toUpperCase();
+
+      // Recharger le détail actif si ouvert
+      const activeNode = document.querySelector('.timeline-node.active');
+      if (activeNode) {
+        const workId = parseInt(activeNode.dataset.work);
+        if (workId === 1) {
+          show2014Works();
+        } else {
+          showWork(workId);
+        }
+      }
+    }
+
+    /* ========== Gestion des travaux ========== */
+    const timelineNodes = document.querySelectorAll('.timeline-node');
+    const placeholder = document.getElementById('placeholder');
+    const detailContent = document.getElementById('detailContent');
+    const detailZone = document.querySelector('.detail-zone');
+
+    timelineNodes.forEach(node => {
+      node.addEventListener('click', () => {
+        const workId = parseInt(node.dataset.work);
+        
+        timelineNodes.forEach(n => n.classList.remove('active'));
+        node.classList.add('active');
+
+        if (workId === 1) {
+          show2014Works();
+        } else {
+          showWork(workId);
+        }
+      });
+    });
+
+    function show2014Works() {
+      placeholder.style.display = 'none';
+      
+      const selectorLabelFr = 'Choisissez une publication :';
+      const selectorLabelEn = 'Choose a publication:';
+      
+      detailContent.innerHTML = `
+        <div class="work-selector">
+          <div class="selector-label">${currentLang === 'fr' ? selectorLabelFr : selectorLabelEn}</div>
+          <div class="selector-buttons">
+            <button class="selector-btn active" data-work-id="1">Knowledge is Beautiful</button>
+            <button class="selector-btn" data-work-id="2">Datavision²</button>
+          </div>
+        </div>
+        <div id="selected2014Work"></div>
+      `;
+
+      detailZone.style.setProperty('--detail-color', colors[0]);
+      
+      detailContent.classList.remove('active');
+      setTimeout(() => {
+        detailContent.classList.add('active');
+      }, 50);
+
+      // Afficher Knowledge is Beautiful par défaut
+      display2014Work(1);
+
+      // Gestion des boutons
+      const selectorBtns = detailContent.querySelectorAll('.selector-btn');
+      selectorBtns.forEach(btn => {
+        btn.addEventListener('click', () => {
+          selectorBtns.forEach(b => b.classList.remove('active'));
+          btn.classList.add('active');
+          const selectedWorkId = parseInt(btn.dataset.workId);
+          display2014Work(selectedWorkId);
+        });
+      });
+    }
+
+    function display2014Work(workId) {
+      const work = worksData[currentLang].find(w => w.id === workId);
+      if (!work) return;
+
+      const selectedWorkDiv = document.getElementById('selected2014Work');
+      const imageContent = work.image.endsWith('.jpg') 
+        ? `<img src="${work.image}" alt="${work.title}">` 
+        : `<div style="font-size: 6rem;">${work.image}</div>`;
+
+      const subtitleHTML = work.subtitle ? `<div class="detail-subtitle">${work.subtitle}</div>` : '';
+      
+      selectedWorkDiv.innerHTML = `
+        <div class="detail-header">
+          <div class="detail-image">
+            ${imageContent}
+          </div>
+          <div class="detail-info">
+            <h2>${work.title}</h2>
+            ${subtitleHTML}
+            <span class="detail-year">${work.year}</span>
+            <p class="detail-description">${work.description}</p>
+          </div>
+        </div>
+        <p class="detail-full">${work.full}</p>
+      `;
+
+      detailZone.style.setProperty('--detail-color', work.color);
+    }
+
+    function showWork(id) {
+      const work = worksData[currentLang].find(w => w.id === id);
+      if (!work) return;
+
+      placeholder.style.display = 'none';
+      
+      const imageContent = work.image.endsWith('.jpg') 
+        ? `<img src="${work.image}" alt="${work.title}">` 
+        : `<div style="font-size: 6rem;">${work.image}</div>`;
+
+      const subtitleHTML = work.subtitle ? `<div class="detail-subtitle">${work.subtitle}</div>` : '';
+      
+      detailContent.innerHTML = `
+        <div class="detail-header">
+          <div class="detail-image">
+            ${imageContent}
+          </div>
+          <div class="detail-info">
+            <h2>${work.title}</h2>
+            ${subtitleHTML}
+            <span class="detail-year">${work.year}</span>
+            <p class="detail-description">${work.description}</p>
+          </div>
+        </div>
+        <p class="detail-full">${work.full}</p>
+      `;
+      
+      detailZone.style.setProperty('--detail-color', work.color);
+      detailContent.style.setProperty('--detail-color', work.color);
+      
+      detailContent.classList.remove('active');
+      setTimeout(() => {
+        detailContent.classList.add('active');
+      }, 50);
+    }
+
+    /* ========== Transition navigation ========== */
+    const sweep = document.getElementById('sweep');
+    document.querySelectorAll('a[href$=".html"]').forEach(link => {
+      link.addEventListener('click', (e) => {
+        e.preventDefault();
+        const href = link.getAttribute('href');
+        sweep.classList.add('active');
+        setTimeout(() => window.location = href, 300);
+      });
+    });
+  </script>
+</body>
+</html>

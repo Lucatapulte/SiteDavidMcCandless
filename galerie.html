@@ -1,0 +1,871 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Galerie — David McCandless</title>
+
+  <style>
+    :root{
+      --cyan:#00FFFF;
+      --yellow:#FFD700;
+      --magenta:#FF00FF;
+      --green:#00FF7F;
+      --bg:#000;
+    }
+    
+    *{box-sizing:border-box; margin:0; padding:0;}
+    
+    body {
+      background: var(--bg);
+      color: white;
+      font-family: "Helvetica Neue", Arial, sans-serif;
+      overflow-x: hidden;
+      min-height: 100vh;
+    }
+
+    /* Background canvas */
+    #networkCanvas {
+      position: fixed;
+      top: 0;
+      left: 0;
+      width: 100%;
+      height: 100%;
+      z-index: 0;
+      opacity: 0.3;
+    }
+
+    /* Navigation */
+    nav {
+      position: fixed;
+      top: 20px;
+      left: 50%;
+      transform: translateX(-50%);
+      z-index: 100;
+      display: flex;
+      gap: 25px;
+      background: rgba(0,0,0,0.6);
+      padding: 15px 30px;
+      border-radius: 50px;
+      backdrop-filter: blur(10px);
+      border: 1px solid rgba(255,255,255,0.1);
+    }
+    
+    nav a {
+      color: var(--cyan);
+      text-decoration: none;
+      font-weight: 700;
+      font-size: 0.95rem;
+      transition: all 0.3s;
+      position: relative;
+    }
+
+    /* Cacher le lien Galerie sur cette page */
+    nav a[href="galerie.html"] {
+      display: none;
+    }
+    
+    nav a::after {
+      content: '';
+      position: absolute;
+      bottom: -5px;
+      left: 0;
+      width: 0;
+      height: 2px;
+      background: var(--yellow);
+      transition: width 0.3s;
+    }
+    
+    nav a:hover {
+      color: var(--yellow);
+    }
+    
+    nav a:hover::after {
+      width: 100%;
+    }
+
+    .page-title {
+      position: fixed;
+      top: 20px;
+      left: 20px;
+      z-index: 101;
+      font-size: 1.1rem;
+      font-weight: 700;
+      color: var(--magenta);
+      text-shadow: 0 0 15px var(--magenta);
+      letter-spacing: 2px;
+      opacity: 0.8;
+      transition: opacity 0.3s;
+    }
+
+    .page-title:hover {
+      opacity: 1;
+    }
+
+    /* Bouton de traduction */
+    .lang-toggle {
+      position: fixed;
+      top: 20px;
+      right: 20px;
+      z-index: 101;
+      background: rgba(0,0,0,0.7);
+      border: 2px solid var(--cyan);
+      color: var(--cyan);
+      padding: 12px 24px;
+      border-radius: 25px;
+      font-weight: 700;
+      font-size: 0.9rem;
+      cursor: pointer;
+      transition: all 0.3s;
+      backdrop-filter: blur(10px);
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      box-shadow: 0 0 20px rgba(0,255,255,0.3);
+    }
+
+    .lang-toggle:hover {
+      background: var(--cyan);
+      color: #000;
+      transform: scale(1.05);
+      box-shadow: 0 0 30px rgba(0,255,255,0.5);
+    }
+
+    .lang-toggle::before {
+      content: '🌐';
+      font-size: 1.2rem;
+    }
+
+    /* Container principal */
+    .main-container {
+      position: relative;
+      z-index: 1;
+      min-height: 100vh;
+      padding: 120px 20px 50px;
+    }
+
+    /* Hero Section */
+    .hero-section {
+      max-width: 1200px;
+      margin: 0 auto 80px;
+      text-align: center;
+      animation: fadeInUp 1s ease-out;
+    }
+
+    @keyframes fadeInUp {
+      from { opacity: 0; transform: translateY(50px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+
+    .hero-section h1 {
+      font-size: clamp(2.5rem, 6vw, 4.5rem);
+      font-weight: 900;
+      background: linear-gradient(135deg, var(--magenta), var(--cyan), var(--yellow));
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+      background-clip: text;
+      margin-bottom: 20px;
+      animation: shimmer 3s infinite;
+      background-size: 200% 200%;
+    }
+
+    @keyframes shimmer {
+      0%, 100% { background-position: 0% 50%; }
+      50% { background-position: 100% 50%; }
+    }
+
+    .hero-section p {
+      font-size: clamp(1.1rem, 2.5vw, 1.3rem);
+      color: rgba(255,255,255,0.8);
+      max-width: 800px;
+      margin: 0 auto;
+    }
+
+    /* Filtres */
+    .filters {
+      display: flex;
+      gap: 15px;
+      justify-content: center;
+      flex-wrap: wrap;
+      margin-bottom: 60px;
+    }
+
+    .filter-btn {
+      background: rgba(0,0,0,0.7);
+      border: 2px solid rgba(255,255,255,0.2);
+      color: rgba(255,255,255,0.7);
+      padding: 12px 30px;
+      border-radius: 25px;
+      font-weight: 700;
+      font-size: 0.95rem;
+      cursor: pointer;
+      transition: all 0.3s;
+      backdrop-filter: blur(10px);
+    }
+
+    .filter-btn:hover {
+      border-color: var(--cyan);
+      color: var(--cyan);
+      box-shadow: 0 0 20px rgba(0,255,255,0.3);
+    }
+
+    .filter-btn.active {
+      background: var(--cyan);
+      color: #000;
+      border-color: var(--cyan);
+      box-shadow: 0 0 30px rgba(0,255,255,0.5);
+    }
+
+    /* Section TED Talk */
+    .ted-section {
+      max-width: 1200px;
+      margin: 0 auto 80px;
+      opacity: 0;
+      animation: fadeInUp 1s ease-out 0.3s forwards;
+    }
+
+    .section-title {
+      text-align: center;
+      font-size: clamp(2rem, 4vw, 3rem);
+      font-weight: 900;
+      background: linear-gradient(90deg, var(--yellow), var(--magenta));
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+      background-clip: text;
+      margin-bottom: 40px;
+    }
+
+    .video-container {
+      position: relative;
+      padding-bottom: 56.25%;
+      height: 0;
+      overflow: hidden;
+      border-radius: 20px;
+      border: 3px solid var(--cyan);
+      box-shadow: 0 0 50px rgba(0,255,255,0.4);
+      background: #000;
+    }
+
+    .video-container iframe {
+      position: absolute;
+      top: 0;
+      left: 0;
+      width: 100%;
+      height: 100%;
+      border: none;
+    }
+
+    /* Grille Galerie - 3 PAR LIGNE */
+    .gallery-section {
+      max-width: 1400px;
+      margin: 0 auto;
+    }
+
+    .gallery-grid {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 25px;
+      margin-bottom: 60px;
+    }
+
+    .gallery-item {
+      position: relative;
+      border-radius: 15px;
+      overflow: hidden;
+      cursor: pointer;
+      transition: all 0.4s;
+      background: rgba(0,0,0,0.7);
+      border: 2px solid var(--item-color);
+      box-shadow: 0 10px 30px rgba(0,0,0,0.5);
+      opacity: 0;
+      animation: fadeInScale 0.6s ease-out forwards;
+    }
+
+    .gallery-item:nth-child(1) { --item-color: var(--cyan); animation-delay: 0.1s; }
+    .gallery-item:nth-child(2) { --item-color: var(--yellow); animation-delay: 0.15s; }
+    .gallery-item:nth-child(3) { --item-color: var(--magenta); animation-delay: 0.2s; }
+    .gallery-item:nth-child(4) { --item-color: var(--green); animation-delay: 0.25s; }
+    .gallery-item:nth-child(5) { --item-color: var(--cyan); animation-delay: 0.3s; }
+    .gallery-item:nth-child(6) { --item-color: var(--yellow); animation-delay: 0.35s; }
+    .gallery-item:nth-child(7) { --item-color: var(--magenta); animation-delay: 0.4s; }
+    .gallery-item:nth-child(8) { --item-color: var(--green); animation-delay: 0.45s; }
+    .gallery-item:nth-child(9) { --item-color: var(--cyan); animation-delay: 0.5s; }
+
+    @keyframes fadeInScale {
+      from { opacity: 0; transform: scale(0.8); }
+      to { opacity: 1; transform: scale(1); }
+    }
+
+    .gallery-item:hover {
+      transform: translateY(-10px) scale(1.03);
+      box-shadow: 0 0 50px var(--item-color);
+    }
+
+    .gallery-item img {
+      width: 100%;
+      height: 250px;
+      object-fit: cover;
+      display: block;
+    }
+
+    .gallery-overlay {
+      position: absolute;
+      bottom: 0;
+      left: 0;
+      right: 0;
+      background: linear-gradient(to top, rgba(0,0,0,0.95), transparent);
+      padding: 25px 20px;
+      transform: translateY(100%);
+      transition: transform 0.3s;
+    }
+
+    .gallery-item:hover .gallery-overlay {
+      transform: translateY(0);
+    }
+
+    .gallery-overlay h3 {
+      font-size: 1.2rem;
+      color: var(--item-color);
+      text-shadow: 0 0 15px var(--item-color);
+      margin-bottom: 8px;
+      font-weight: 800;
+    }
+
+    .gallery-overlay p {
+      font-size: 0.95rem;
+      color: rgba(255,255,255,0.8);
+      line-height: 1.5;
+    }
+
+    .external-link {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      margin-top: 10px;
+      color: var(--item-color);
+      text-decoration: none;
+      font-weight: 700;
+      font-size: 0.9rem;
+      transition: all 0.3s;
+    }
+
+    .external-link:hover {
+      text-shadow: 0 0 10px var(--item-color);
+      transform: translateX(5px);
+    }
+
+    /* Projets iconiques */
+    .projects-section {
+      max-width: 1200px;
+      margin: 80px auto 0;
+    }
+
+    .projects-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(300px, 1fr));
+      gap: 30px;
+    }
+
+    .project-card {
+      background: rgba(0,0,0,0.7);
+      border: 2px solid var(--project-color);
+      border-radius: 20px;
+      padding: 30px;
+      backdrop-filter: blur(10px);
+      transition: all 0.4s;
+      opacity: 0;
+      animation: fadeInUp 0.6s ease-out forwards;
+      display: flex;
+      flex-direction: column;
+    }
+
+    .project-card:nth-child(1) { --project-color: var(--cyan); animation-delay: 0.2s; }
+    .project-card:nth-child(2) { --project-color: var(--yellow); animation-delay: 0.3s; }
+    .project-card:nth-child(3) { --project-color: var(--magenta); animation-delay: 0.4s; }
+
+    .project-card:hover {
+      transform: translateY(-10px);
+      box-shadow: 0 0 50px var(--project-color);
+    }
+
+    .project-icon {
+      font-size: 3rem;
+      margin-bottom: 20px;
+      display: block;
+      filter: drop-shadow(0 0 15px var(--project-color));
+    }
+
+    .project-card h3 {
+      font-size: 1.8rem;
+      color: var(--project-color);
+      text-shadow: 0 0 20px var(--project-color);
+      margin-bottom: 15px;
+      font-weight: 900;
+    }
+
+    .project-card p {
+      font-size: 1.05rem;
+      color: rgba(255,255,255,0.8);
+      line-height: 1.7;
+      margin-bottom: 20px;
+      flex-grow: 1;
+    }
+
+    .project-link {
+      display: inline-block;
+      background: var(--project-color);
+      color: #000;
+      padding: 12px 25px;
+      border-radius: 25px;
+      text-decoration: none;
+      font-weight: 800;
+      font-size: 0.95rem;
+      transition: all 0.3s;
+      box-shadow: 0 5px 20px rgba(0,0,0,0.3);
+      text-align: center;
+      align-self: flex-start;
+    }
+
+    .project-link:hover {
+      transform: translateY(-3px);
+      box-shadow: 0 10px 30px var(--project-color);
+    }
+
+    /* Sweep transition */
+    #sweep {
+      position: fixed;
+      top: 0;
+      left: 0;
+      width: 120%;
+      height: 100%;
+      background: linear-gradient(90deg,
+        transparent 0%,
+        rgba(255, 0, 255, 0.95) 25%,
+        rgba(0, 255, 255, 0.95) 45%,
+        rgba(255, 215, 0, 0.95) 65%,
+        transparent 100%
+      );
+      pointer-events: none;
+      z-index: 9999;
+      transform: translateX(-120%);
+      transition: transform 0.6s ease-out;
+    }
+    
+    #sweep.active {
+      transform: translateX(120%);
+    }
+
+    /* ========== RESPONSIVE ========== */
+    @media (max-width: 1024px) {
+      .gallery-grid {
+        grid-template-columns: repeat(2, 1fr);
+      }
+    }
+
+    @media (max-width: 768px) {
+      nav {
+        flex-wrap: wrap;
+        gap: 15px;
+        padding: 12px 20px;
+        top: 15px;
+        width: 90%;
+      }
+
+      nav a {
+        font-size: 0.85rem;
+      }
+
+      .page-title {
+        font-size: 0.9rem;
+        top: 15px;
+        left: 15px;
+      }
+
+      .lang-toggle {
+        top: 80px;
+        right: 15px;
+        padding: 8px 16px;
+        font-size: 0.8rem;
+      }
+
+      .main-container {
+        padding: 140px 15px 40px;
+      }
+
+      .filters {
+        gap: 10px;
+      }
+
+      .filter-btn {
+        padding: 10px 20px;
+        font-size: 0.85rem;
+      }
+
+      .gallery-grid {
+        grid-template-columns: 1fr;
+        gap: 20px;
+      }
+
+      .gallery-item img {
+        height: 200px;
+      }
+
+      .projects-grid {
+        grid-template-columns: 1fr;
+        gap: 25px;
+      }
+
+      .project-card {
+        padding: 25px 20px;
+      }
+    }
+
+    @media (max-width: 480px) {
+      .hero-section h1 {
+        font-size: 2rem;
+      }
+
+      .section-title {
+        font-size: 1.8rem;
+      }
+
+      .project-icon {
+        font-size: 2.5rem;
+      }
+
+      .project-card h3 {
+        font-size: 1.5rem;
+      }
+    }
+  </style>
+</head>
+
+<body>
+  <!-- Sweep transition -->
+  <div id="sweep"></div>
+
+  <!-- Background réseau -->
+  <canvas id="networkCanvas"></canvas>
+
+  <!-- Titre de page -->
+  <div class="page-title" data-fr="GALERIE" data-en="GALLERY">GALERIE</div>
+
+  <!-- Bouton de traduction -->
+  <button class="lang-toggle" id="langToggle">FR</button>
+
+  <!-- Navigation -->
+  <nav>
+    <a href="index.html" data-fr="Accueil" data-en="Home">Accueil</a>
+    <a href="biographie.html" data-fr="Biographie" data-en="Biography">Biographie</a>
+    <a href="travaux.html" data-fr="Travaux" data-en="Works">Travaux</a>
+    <a href="galerie.html" data-fr="Galerie" data-en="Gallery">Galerie</a>
+    <a href="apropos.html" data-fr="À propos" data-en="About">À propos</a>
+  </nav>
+
+  <!-- Container principal -->
+  <div class="main-container">
+    
+    <!-- Hero Section -->
+    <section class="hero-section">
+      <h1 data-fr="GALERIE VISUELLE" data-en="VISUAL GALLERY">GALERIE VISUELLE</h1>
+      <p data-fr="Découvrez les visualisations iconiques, conférences inspirantes et projets révolutionnaires de David McCandless" data-en="Discover iconic visualizations, inspiring talks and revolutionary projects by David McCandless">
+        Découvrez les visualisations iconiques, conférences inspirantes et projets révolutionnaires de David McCandless
+      </p>
+    </section>
+
+    <!-- Filtres -->
+    <div class="filters">
+      <button class="filter-btn active" data-filter="all" data-fr="Tout" data-en="All">Tout</button>
+      <button class="filter-btn" data-filter="infographics" data-fr="Infographies" data-en="Infographics">Infographies</button>
+      <button class="filter-btn" data-filter="videos" data-fr="Vidéos" data-en="Videos">Vidéos</button>
+      <button class="filter-btn" data-filter="projects" data-fr="Projets" data-en="Projects">Projets</button>
+    </div>
+
+    <!-- TED Talk Section -->
+    <section class="ted-section" data-category="videos">
+      <h2 class="section-title" data-fr="CONFÉRENCE TED" data-en="TED TALK">CONFÉRENCE TED</h2>
+      <div class="video-container">
+        <iframe src="https://embed.ted.com/talks/david_mccandless_the_beauty_of_data_visualization" frameborder="0" scrolling="no" allowfullscreen></iframe>
+      </div>
+    </section>
+
+    <!-- Galerie Infographies -->
+    <section class="gallery-section" data-category="infographics">
+      <h2 class="section-title" data-fr="INFOGRAPHIES ICONIQUES" data-en="ICONIC INFOGRAPHICS">INFOGRAPHIES ICONIQUES</h2>
+      
+      <div class="gallery-grid">
+        <div class="gallery-item">
+          <img src="img/snake oil.png" alt="Snake Oil Supplements">
+          <div class="gallery-overlay">
+            <h3 data-fr="Snake Oil Supplements" data-en="Snake Oil Supplements">Snake Oil Supplements</h3>
+            <p data-fr="Efficacité des compléments alimentaires basée sur des preuves scientifiques" data-en="Effectiveness of dietary supplements based on scientific evidence">Efficacité des compléments alimentaires basée sur des preuves scientifiques</p>
+            <a href="https://informationisbeautiful.net/visualizations/snake-oil-scientific-evidence-for-nutritional-supplements-vizsweet/" target="_blank" class="external-link">
+              <span data-fr="Voir sur IIB" data-en="View on IIB">Voir sur IIB</span> →
+            </a>
+          </div>
+        </div>
+
+        <div class="gallery-item">
+          <img src="img/20thCenturyDeath.png" alt="20th Century Death">
+          <div class="gallery-overlay">
+            <h3 data-fr="20th Century Death" data-en="20th Century Death">20th Century Death</h3>
+            <p data-fr="Visualisation des causes de mort au 20ème siècle : guerres, famines, maladies" data-en="Visualization of causes of death in the 20th century: wars, famines, diseases">Visualisation des causes de mort au 20ème siècle : guerres, famines, maladies</p>
+            <a href="https://informationisbeautiful.net/visualizations/20th-century-death/" target="_blank" class="external-link">
+              <span data-fr="Voir sur IIB" data-en="View on IIB">Voir sur IIB</span> →
+            </a>
+          </div>
+        </div>
+
+        <div class="gallery-item">
+          <img src="img/LeftRight.png" alt="Left vs Right">
+          <div class="gallery-overlay">
+            <h3 data-fr="Left vs Right" data-en="Left vs Right">Left vs Right</h3>
+            <p data-fr="Spectre politique gauche-droite visualisé de manière symétrique et équilibrée" data-en="Left-right political spectrum visualized symmetrically and balanced">Spectre politique gauche-droite visualisé de manière symétrique et équilibrée</p>
+            <a href="https://informationisbeautiful.net/visualizations/left-vs-right-world/" target="_blank" class="external-link">
+              <span data-fr="Voir sur IIB" data-en="View on IIB">Voir sur IIB</span> →
+            </a>
+          </div>
+        </div>
+
+        <div class="gallery-item">
+          <img src="img/Mountains.png" alt="Mountains Out of Molehills">
+          <div class="gallery-overlay">
+            <h3 data-fr="Mountains Out of Molehills" data-en="Mountains Out of Molehills">Mountains Out of Molehills</h3>
+            <p data-fr="Médias et peurs collectives : quand les petits problèmes deviennent des montagnes" data-en="Media and collective fears: when small problems become mountains">Médias et peurs collectives : quand les petits problèmes deviennent des montagnes</p>
+            <a href="https://informationisbeautiful.net/visualizations/mountains-out-of-molehills/" target="_blank" class="external-link">
+              <span data-fr="Voir sur IIB" data-en="View on IIB">Voir sur IIB</span> →
+            </a>
+          </div>
+        </div>
+
+        <div class="gallery-item">
+          <img src="img/Rhetological-fallacies.png" alt="Rhetological Fallacies">
+          <div class="gallery-overlay">
+            <h3 data-fr="Rhetological Fallacies" data-en="Rhetological Fallacies">Rhetological Fallacies</h3>
+            <p data-fr="Classification visuelle des erreurs de raisonnement et sophismes rhétoriques" data-en="Visual classification of reasoning errors and rhetorical fallacies">Classification visuelle des erreurs de raisonnement et sophismes rhétoriques</p>
+            <a href="https://informationisbeautiful.net/visualizations/rhetological-fallacies/" target="_blank" class="external-link">
+              <span data-fr="Voir sur IIB" data-en="View on IIB">Voir sur IIB</span> →
+            </a>
+          </div>
+        </div>
+
+        <div class="gallery-item">
+          <img src="img/DataBreach.png" alt="World's Biggest Data Breaches">
+          <div class="gallery-overlay">
+            <h3 data-fr="World's Biggest Data Breaches" data-en="World's Biggest Data Breaches">World's Biggest Data Breaches</h3>
+            <p data-fr="Bulles proportionnelles des plus grandes fuites de données mondiales" data-en="Proportional bubbles of the world's biggest data breaches">Bulles proportionnelles des plus grandes fuites de données mondiales</p>
+            <a href="https://informationisbeautiful.net/visualizations/worlds-biggest-data-breaches-hacks/" target="_blank" class="external-link">
+              <span data-fr="Voir sur IIB" data-en="View on IIB">Voir sur IIB</span> →
+            </a>
+          </div>
+        </div>
+
+        <div class="gallery-item">
+          <img src="img/Coulours-In-Culture.png" alt="Colours In Cultures">
+          <div class="gallery-overlay">
+            <h3 data-fr="Colours In Cultures" data-en="Colours In Cultures">Colours In Cultures</h3>
+            <p data-fr="Signification des couleurs selon les différentes cultures du monde" data-en="Meaning of colors across different world cultures">Signification des couleurs selon les différentes cultures du monde</p>
+            <a href="https://informationisbeautiful.net/visualizations/colours-in-cultures/" target="_blank" class="external-link">
+              <span data-fr="Voir sur IIB" data-en="View on IIB">Voir sur IIB</span> →
+            </a>
+          </div>
+        </div>
+
+        <div class="gallery-item">
+          <img src="img/BillionDollarGram.png" alt="Billion Dollar o Gram">
+          <div class="gallery-overlay">
+            <h3 data-fr="Billion Dollar-o-Gram" data-en="Billion Dollar-o-Gram">Billion Dollar-o-Gram</h3>
+            <p data-fr="Visualisation comparative des dépenses mondiales en milliards de dollars" data-en="Comparative visualization of global spending in billions of dollars">Visualisation comparative des dépenses mondiales en milliards de dollars</p>
+            <a href="https://informationisbeautiful.net/visualizations/the-billion-dollar-gram/" target="_blank" class="external-link">
+              <span data-fr="Voir sur IIB" data-en="View on IIB">Voir sur IIB</span> →
+            </a>
+          </div>
+        </div>
+
+        <div class="gallery-item">
+          <img src="img/Microbescope.png" alt="The Microbescope">
+          <div class="gallery-overlay">
+            <h3 data-fr="The Microbescope" data-en="The Microbescope">The Microbescope</h3>
+            <p data-fr="Positionnement des virus et maladies selon leur contagiosité et taux de mortalité" data-en="Positioning of viruses and diseases according to their contagiousness and mortality rate">Positionnement des virus et maladies selon leur contagiosité et taux de mortalité</p>
+            <a href="https://informationisbeautiful.net/visualizations/the-microbescope/" target="_blank" class="external-link">
+              <span data-fr="Voir sur IIB" data-en="View on IIB">Voir sur IIB</span> →
+            </a>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Projets Section -->
+    <section class="projects-section" data-category="projects">
+      <h2 class="section-title" data-fr="PROJETS ICONIQUES" data-en="ICONIC PROJECTS">PROJETS ICONIQUES</h2>
+      
+      <div class="projects-grid">
+        <div class="project-card">
+          <span class="project-icon">🌐</span>
+          <h3 data-fr="Information is Beautiful" data-en="Information is Beautiful">Information is Beautiful</h3>
+          <p data-fr="Blog et plateforme de datavisualisation avec des centaines de visualisations interactives mises à jour régulièrement depuis 2009." data-en="Blog and data visualization platform with hundreds of interactive visualizations regularly updated since 2009.">
+            Blog et plateforme de datavisualisation avec des centaines de visualisations interactives mises à jour régulièrement depuis 2009.
+          </p>
+          <a href="https://informationisbeautiful.net" target="_blank" class="project-link" data-fr="Visiter le site" data-en="Visit website">Visiter le site</a>
+        </div>
+
+        <div class="project-card">
+          <span class="project-icon">🏆</span>
+          <h3 data-fr="IIB Awards" data-en="IIB Awards">IIB Awards</h3>
+          <p data-fr="Compétition annuelle mondiale récompensant l'excellence en datavisualisation et design de l'information avec des milliers de participants." data-en="Annual global competition rewarding excellence in data visualization and information design with thousands of participants.">
+            Compétition annuelle mondiale récompensant l'excellence en datavisualisation et design de l'information avec des milliers de participants.
+          </p>
+          <a href="https://www.informationisbeautifulawards.com" target="_blank" class="project-link" data-fr="Découvrir les Awards" data-en="Discover Awards">Découvrir les Awards</a>
+        </div>
+
+        <div class="project-card">
+          <span class="project-icon">📰</span>
+          <h3 data-fr="Beautiful News" data-en="Beautiful News">Beautiful News</h3>
+          <p data-fr="Projet quotidien de visualisations célébrant les actualités positives et les avancées remarquables de notre époque." data-en="Daily project of visualizations celebrating positive news and remarkable advances of our time.">
+            Projet quotidien de visualisations célébrant les actualités positives et les avancées remarquables de notre époque.
+          </p>
+          <a href="https://informationisbeautiful.net/beautifulnews/" target="_blank" class="project-link" data-fr="Voir Beautiful News" data-en="View Beautiful News">Voir Beautiful News</a>
+        </div>
+      </div>
+    </section>
+
+  </div>
+
+  <script>
+    /* ========== Background Network ========== */
+    const canvas = document.getElementById('networkCanvas');
+    const ctx = canvas.getContext('2d');
+    
+    let width, height;
+    function resizeCanvas() {
+      width = canvas.width = window.innerWidth;
+      height = canvas.height = window.innerHeight;
+    }
+    resizeCanvas();
+    window.addEventListener('resize', resizeCanvas);
+
+    const colors = ['#FFD700', '#00FFFF', '#FF00FF', '#00FF7F'];
+
+    class Node {
+      constructor() {
+        this.x = Math.random() * width;
+        this.y = Math.random() * height;
+        this.vx = (Math.random() - 0.5) * 0.5;
+        this.vy = (Math.random() - 0.5) * 0.5;
+        this.radius = Math.random() * 3 + 2;
+        this.color = colors[Math.floor(Math.random() * colors.length)];
+      }
+
+      update() {
+        this.x += this.vx;
+        this.y += this.vy;
+        if (this.x < 0 || this.x > width) this.vx *= -1;
+        if (this.y < 0 || this.y > height) this.vy *= -1;
+      }
+
+      draw() {
+        ctx.beginPath();
+        ctx.arc(this.x, this.y, this.radius, 0, Math.PI * 2);
+        ctx.fillStyle = this.color;
+        ctx.globalAlpha = 0.6;
+        ctx.shadowBlur = 10;
+        ctx.shadowColor = this.color;
+        ctx.fill();
+        ctx.shadowBlur = 0;
+        ctx.globalAlpha = 1;
+      }
+    }
+
+    const nodes = [];
+    for (let i = 0; i < 60; i++) {
+      nodes.push(new Node());
+    }
+
+    function drawConnections() {
+      for (let i = 0; i < nodes.length; i++) {
+        for (let j = i + 1; j < nodes.length; j++) {
+          const dx = nodes[i].x - nodes[j].x;
+          const dy = nodes[i].y - nodes[j].y;
+          const dist = Math.sqrt(dx * dx + dy * dy);
+          if (dist < 150) {
+            ctx.beginPath();
+            ctx.moveTo(nodes[i].x, nodes[i].y);
+            ctx.lineTo(nodes[j].x, nodes[j].y);
+            ctx.strokeStyle = nodes[i].color;
+            ctx.globalAlpha = (1 - dist / 150) * 0.2;
+            ctx.lineWidth = 1;
+            ctx.stroke();
+            ctx.globalAlpha = 1;
+          }
+        }
+      }
+    }
+
+    function animate() {
+      ctx.fillStyle = 'rgba(0,0,0,0.05)';
+      ctx.fillRect(0, 0, width, height);
+      drawConnections();
+      nodes.forEach(node => {
+        node.update();
+        node.draw();
+      });
+      requestAnimationFrame(animate);
+    }
+    animate();
+
+    /* ========== Filtres ========== */
+    const filterBtns = document.querySelectorAll('.filter-btn');
+    const sections = document.querySelectorAll('[data-category]');
+
+    filterBtns.forEach(btn => {
+      btn.addEventListener('click', () => {
+        const filter = btn.dataset.filter;
+        
+        filterBtns.forEach(b => b.classList.remove('active'));
+        btn.classList.add('active');
+
+        if (filter === 'all') {
+          sections.forEach(section => section.style.display = 'block');
+        } else {
+          sections.forEach(section => {
+            if (section.dataset.category === filter) {
+              section.style.display = 'block';
+            } else {
+              section.style.display = 'none';
+            }
+          });
+        }
+      });
+    });
+
+    /* ========== Language Toggle ========== */
+    let currentLang = 'fr';
+    const langToggle = document.getElementById('langToggle');
+    
+    langToggle.addEventListener('click', () => {
+      currentLang = currentLang === 'fr' ? 'en' : 'fr';
+      updateLanguage();
+    });
+
+    function updateLanguage() {
+      document.querySelectorAll('[data-fr][data-en]').forEach(el => {
+        if (!el.classList.contains('lang-toggle')) {
+          el.textContent = el.getAttribute(`data-${currentLang}`);
+        }
+      });
+      langToggle.textContent = currentLang.toUpperCase();
+    }
+
+    /* ========== Navigation Transition ========== */
+    const sweep = document.getElementById('sweep');
+    document.querySelectorAll('a[href$=".html"]').forEach(link => {
+      link.addEventListener('click', (e) => {
+        e.preventDefault();
+        const href = link.getAttribute('href');
+        sweep.classList.add('active');
+        setTimeout(() => window.location = href, 300);
+      });
+    });
+  </script>
+</body>
+</html>

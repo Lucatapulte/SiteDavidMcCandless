@@ -1,0 +1,824 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>À propos — David McCandless</title>
+
+  <style>
+    :root{
+      --cyan:#00FFFF;
+      --yellow:#FFD700;
+      --magenta:#FF00FF;
+      --green:#00FF7F;
+      --bg:#000;
+    }
+    
+    *{box-sizing:border-box; margin:0; padding:0;}
+    
+    body {
+      background: var(--bg);
+      color: white;
+      font-family: "Helvetica Neue", Arial, sans-serif;
+      overflow-x: hidden;
+      min-height: 100vh;
+    }
+
+    /* Background canvas */
+    #networkCanvas {
+      position: fixed;
+      top: 0;
+      left: 0;
+      width: 100%;
+      height: 100%;
+      z-index: 0;
+      opacity: 0.3;
+    }
+
+    /* Navigation */
+    nav {
+      position: fixed;
+      top: 20px;
+      left: 50%;
+      transform: translateX(-50%);
+      z-index: 100;
+      display: flex;
+      gap: 25px;
+      background: rgba(0,0,0,0.6);
+      padding: 15px 30px;
+      border-radius: 50px;
+      backdrop-filter: blur(10px);
+      border: 1px solid rgba(255,255,255,0.1);
+    }
+    
+    nav a {
+      color: var(--cyan);
+      text-decoration: none;
+      font-weight: 700;
+      font-size: 0.95rem;
+      transition: all 0.3s;
+      position: relative;
+    }
+
+    /* Cacher le lien À propos sur cette page */
+    nav a[href="apropos.html"] {
+      display: none;
+    }
+    
+    nav a::after {
+      content: '';
+      position: absolute;
+      bottom: -5px;
+      left: 0;
+      width: 0;
+      height: 2px;
+      background: var(--yellow);
+      transition: width 0.3s;
+    }
+    
+    nav a:hover {
+      color: var(--yellow);
+    }
+    
+    nav a:hover::after {
+      width: 100%;
+    }
+
+    .page-title {
+      position: fixed;
+      top: 20px;
+      left: 20px;
+      z-index: 101;
+      font-size: 1.1rem;
+      font-weight: 700;
+      color: var(--green);
+      text-shadow: 0 0 15px var(--green);
+      letter-spacing: 2px;
+      opacity: 0.8;
+      transition: opacity 0.3s;
+    }
+
+    .page-title:hover {
+      opacity: 1;
+    }
+
+    /* Bouton de traduction */
+    .lang-toggle {
+      position: fixed;
+      top: 20px;
+      right: 20px;
+      z-index: 101;
+      background: rgba(0,0,0,0.7);
+      border: 2px solid var(--cyan);
+      color: var(--cyan);
+      padding: 12px 24px;
+      border-radius: 25px;
+      font-weight: 700;
+      font-size: 0.9rem;
+      cursor: pointer;
+      transition: all 0.3s;
+      backdrop-filter: blur(10px);
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      box-shadow: 0 0 20px rgba(0,255,255,0.3);
+    }
+
+    .lang-toggle:hover {
+      background: var(--cyan);
+      color: #000;
+      transform: scale(1.05);
+      box-shadow: 0 0 30px rgba(0,255,255,0.5);
+    }
+
+    .lang-toggle::before {
+      content: '🌐';
+      font-size: 1.2rem;
+    }
+
+    /* Container principal */
+    .main-container {
+      position: relative;
+      z-index: 1;
+      min-height: 100vh;
+      padding: 120px 20px 50px;
+    }
+
+    /* Hero Section */
+    .hero-section {
+      max-width: 900px;
+      margin: 0 auto 100px;
+      text-align: center;
+      animation: fadeInUp 1s ease-out;
+    }
+
+    @keyframes fadeInUp {
+      from { opacity: 0; transform: translateY(50px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+
+    .hero-section h1 {
+      font-size: clamp(2.5rem, 6vw, 4.5rem);
+      font-weight: 900;
+      background: linear-gradient(135deg, var(--green), var(--cyan), var(--yellow));
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+      background-clip: text;
+      margin-bottom: 30px;
+      animation: shimmer 3s infinite;
+      background-size: 200% 200%;
+    }
+
+    @keyframes shimmer {
+      0%, 100% { background-position: 0% 50%; }
+      50% { background-position: 100% 50%; }
+    }
+
+    .hero-section p {
+      font-size: clamp(1.1rem, 2.5vw, 1.4rem);
+      line-height: 1.8;
+      color: rgba(255,255,255,0.85);
+      margin-bottom: 20px;
+      text-align: left;
+    }
+
+    /* Principes de design */
+    .principles-section {
+      max-width: 1200px;
+      margin: 0 auto 100px;
+    }
+
+    .section-title {
+      text-align: center;
+      font-size: clamp(2rem, 4vw, 3rem);
+      font-weight: 900;
+      background: linear-gradient(90deg, var(--magenta), var(--yellow));
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+      background-clip: text;
+      margin-bottom: 60px;
+    }
+
+    .principles-grid {
+      display: grid;
+      grid-template-columns: repeat(2, 1fr);
+      gap: 30px;
+      max-width: 1000px;
+      margin: 0 auto;
+    }
+
+    .principle-card {
+      background: rgba(0,0,0,0.7);
+      border: 2px solid var(--card-color);
+      border-radius: 20px;
+      padding: 40px 30px;
+      backdrop-filter: blur(10px);
+      box-shadow: 0 10px 40px rgba(0,0,0,0.5);
+      transition: all 0.4s;
+      opacity: 0;
+      transform: translateY(30px);
+      animation: cardPop 0.6s ease-out forwards;
+    }
+
+    .principle-card:nth-child(1) { --card-color: var(--cyan); animation-delay: 0.1s; }
+    .principle-card:nth-child(2) { --card-color: var(--yellow); animation-delay: 0.2s; }
+    .principle-card:nth-child(3) { --card-color: var(--magenta); animation-delay: 0.3s; }
+    .principle-card:nth-child(4) { --card-color: var(--green); animation-delay: 0.4s; }
+
+    @keyframes cardPop {
+      to { opacity: 1; transform: translateY(0); }
+    }
+
+    .principle-card:hover {
+      transform: translateY(-10px) scale(1.02);
+      box-shadow: 0 0 50px var(--card-color);
+    }
+
+    .principle-icon {
+      font-size: 3rem;
+      margin-bottom: 20px;
+      display: block;
+      filter: drop-shadow(0 0 15px var(--card-color));
+    }
+
+    .principle-card h3 {
+      font-size: 1.5rem;
+      color: var(--card-color);
+      text-shadow: 0 0 20px var(--card-color);
+      margin-bottom: 15px;
+      font-weight: 800;
+    }
+
+    .principle-card p {
+      font-size: 1.05rem;
+      line-height: 1.7;
+      color: rgba(255,255,255,0.8);
+    }
+
+    /* Ressources Section */
+    .resources-section {
+      max-width: 900px;
+      margin: 0 auto 100px;
+    }
+
+    .resource-list {
+      list-style: none;
+    }
+
+    .resource-item {
+      background: rgba(0,0,0,0.7);
+      border-left: 4px solid var(--resource-color);
+      border-radius: 10px;
+      padding: 25px 30px;
+      margin-bottom: 20px;
+      backdrop-filter: blur(10px);
+      transition: all 0.3s;
+      opacity: 0;
+      transform: translateX(-30px);
+      animation: slideIn 0.6s ease-out forwards;
+    }
+
+    .resource-item:nth-child(1) { --resource-color: var(--cyan); animation-delay: 0.1s; }
+    .resource-item:nth-child(2) { --resource-color: var(--yellow); animation-delay: 0.2s; }
+    .resource-item:nth-child(3) { --resource-color: var(--magenta); animation-delay: 0.3s; }
+    .resource-item:nth-child(4) { --resource-color: var(--green); animation-delay: 0.4s; }
+    .resource-item:nth-child(5) { --resource-color: var(--cyan); animation-delay: 0.5s; }
+
+    @keyframes slideIn {
+      to { opacity: 1; transform: translateX(0); }
+    }
+
+    .resource-item:hover {
+      transform: translateX(10px);
+      box-shadow: 0 0 30px var(--resource-color);
+    }
+
+    .resource-item strong {
+      color: var(--resource-color);
+      font-size: 1.2rem;
+      display: block;
+      margin-bottom: 8px;
+      text-shadow: 0 0 15px var(--resource-color);
+    }
+
+    .resource-item em {
+      color: rgba(255,255,255,0.9);
+      font-style: italic;
+      font-size: 1.05rem;
+    }
+
+    .resource-item span {
+      color: rgba(255,255,255,0.6);
+      font-size: 0.95rem;
+    }
+
+    /* Styles pour les liens harmonisés */
+    .resource-item a {
+      color: inherit;
+      text-decoration: none;
+      transition: all 0.3s;
+      display: inline;
+    }
+
+    .resource-item a:hover {
+      color: var(--resource-color);
+      text-shadow: 0 0 10px var(--resource-color);
+    }
+
+    .resource-item a em {
+      transition: all 0.3s;
+    }
+
+    .resource-item a:hover em {
+      text-decoration: underline;
+    }
+
+    .resource-item strong a {
+      color: var(--resource-color);
+      font-size: 1.2rem;
+      text-shadow: 0 0 15px var(--resource-color);
+    }
+
+    .resource-item strong a:hover {
+      text-decoration: underline;
+    }
+
+    /* Contact Section */
+    .contact-section {
+      max-width: 700px;
+      margin: 0 auto;
+      background: rgba(0,0,0,0.7);
+      border: 2px solid var(--cyan);
+      border-radius: 25px;
+      padding: 50px 40px;
+      backdrop-filter: blur(15px);
+      box-shadow: 0 0 50px rgba(0,255,255,0.3);
+      animation: fadeInUp 1s ease-out 0.3s both;
+    }
+
+    .contact-section h2 {
+      text-align: center;
+      font-size: 2.5rem;
+      color: var(--cyan);
+      text-shadow: 0 0 25px var(--cyan);
+      margin-bottom: 30px;
+      font-weight: 900;
+    }
+
+    .form-group {
+      margin-bottom: 25px;
+    }
+
+    .form-group label {
+      display: block;
+      font-size: 1.1rem;
+      color: rgba(255,255,255,0.9);
+      margin-bottom: 10px;
+      font-weight: 600;
+    }
+
+    .form-group input,
+    .form-group textarea {
+      width: 100%;
+      padding: 15px 20px;
+      background: rgba(255,255,255,0.05);
+      border: 2px solid rgba(0,255,255,0.3);
+      border-radius: 12px;
+      color: white;
+      font-size: 1rem;
+      font-family: inherit;
+      transition: all 0.3s;
+    }
+
+    .form-group input:focus,
+    .form-group textarea:focus {
+      outline: none;
+      border-color: var(--cyan);
+      box-shadow: 0 0 20px rgba(0,255,255,0.4);
+      background: rgba(255,255,255,0.08);
+    }
+
+    .form-group textarea {
+      resize: vertical;
+      min-height: 150px;
+    }
+
+    .submit-btn {
+      width: 100%;
+      padding: 18px;
+      background: linear-gradient(135deg, var(--cyan), var(--green));
+      border: none;
+      border-radius: 15px;
+      color: #000;
+      font-size: 1.2rem;
+      font-weight: 900;
+      cursor: pointer;
+      transition: all 0.3s;
+      text-transform: uppercase;
+      letter-spacing: 1px;
+      box-shadow: 0 5px 25px rgba(0,255,255,0.5);
+    }
+
+    .submit-btn:hover {
+      transform: translateY(-3px);
+      box-shadow: 0 10px 40px rgba(0,255,255,0.7);
+    }
+
+    .submit-btn:active {
+      transform: translateY(0);
+    }
+
+    /* Sweep transition */
+    #sweep {
+      position: fixed;
+      top: 0;
+      left: 0;
+      width: 120%;
+      height: 100%;
+      background: linear-gradient(90deg,
+        transparent 0%,
+        rgba(0, 255, 127, 0.95) 25%,
+        rgba(0, 255, 255, 0.95) 45%,
+        rgba(255, 215, 0, 0.95) 65%,
+        transparent 100%
+      );
+      pointer-events: none;
+      z-index: 9999;
+      transform: translateX(-120%);
+      transition: transform 0.6s ease-out;
+    }
+    
+    #sweep.active {
+      transform: translateX(120%);
+    }
+
+    /* ========== RESPONSIVE ========== */
+    @media (max-width: 768px) {
+      nav {
+        flex-wrap: wrap;
+        gap: 15px;
+        padding: 12px 20px;
+        top: 15px;
+        width: 90%;
+      }
+
+      nav a {
+        font-size: 0.85rem;
+      }
+
+      .page-title {
+        font-size: 0.9rem;
+        top: 15px;
+        left: 15px;
+      }
+
+      .lang-toggle {
+        top: 80px;
+        right: 15px;
+        padding: 8px 16px;
+        font-size: 0.8rem;
+      }
+
+      .main-container {
+        padding: 140px 15px 40px;
+      }
+
+      .hero-section {
+        margin-bottom: 60px;
+      }
+
+      .hero-section p {
+        font-size: 1.05rem;
+      }
+
+      .principles-grid {
+        grid-template-columns: 1fr;
+        gap: 25px;
+      }
+
+      .principle-card {
+        padding: 30px 25px;
+      }
+
+      .resource-item {
+        padding: 20px 20px;
+      }
+
+      .contact-section {
+        padding: 35px 25px;
+      }
+
+      .contact-section h2 {
+        font-size: 2rem;
+      }
+    }
+
+    @media (max-width: 480px) {
+      .hero-section h1 {
+        font-size: 2rem;
+      }
+
+      .section-title {
+        font-size: 1.8rem;
+      }
+
+      .principle-icon {
+        font-size: 2.5rem;
+      }
+
+      .principle-card h3 {
+        font-size: 1.3rem;
+      }
+
+      .contact-section {
+        padding: 30px 20px;
+      }
+    }
+  </style>
+</head>
+
+<body>
+  <!-- Sweep transition -->
+  <div id="sweep"></div>
+
+  <!-- Background réseau -->
+  <canvas id="networkCanvas"></canvas>
+
+  <!-- Titre de page -->
+  <div class="page-title" data-fr="À PROPOS" data-en="ABOUT">À PROPOS</div>
+
+  <!-- Bouton de traduction -->
+  <button class="lang-toggle" id="langToggle">FR</button>
+
+  <!-- Navigation -->
+  <nav>
+    <a href="index.html" data-fr="Accueil" data-en="Home">Accueil</a>
+    <a href="biographie.html" data-fr="Biographie" data-en="Biography">Biographie</a>
+    <a href="travaux.html" data-fr="Travaux" data-en="Works">Travaux</a>
+    <a href="galerie.html" data-fr="Galerie" data-en="Gallery">Galerie</a>
+    <a href="apropos.html" data-fr="À propos" data-en="About">À propos</a>
+  </nav>
+
+  <!-- Container principal -->
+  <div class="main-container">
+    
+    <!-- Hero Section -->
+    <section class="hero-section">
+      <h1 data-fr="À PROPOS DU PROJET" data-en="ABOUT THE PROJECT">À PROPOS DU PROJET</h1>
+      
+      <p data-fr="Ce site est né d'une volonté simple : rendre hommage à David McCandless, cet artiste qui a su transformer la donnée brute en récit visuel. Pas seulement pour informer, mais pour émouvoir, questionner, faire réfléchir. Son approche a bouleversé notre rapport à l'information, et ce projet tente, modestement, de capturer cette essence." data-en="This site was born from a simple desire: to pay tribute to David McCandless, the artist who transformed raw data into visual storytelling. Not just to inform, but to move, question, and provoke thought. His approach revolutionized our relationship with information, and this project attempts, modestly, to capture that essence.">
+        Ce site est né d'une volonté simple : rendre hommage à David McCandless, cet artiste qui a su transformer la donnée brute en récit visuel. Pas seulement pour informer, mais pour émouvoir, questionner, faire réfléchir. Son approche a bouleversé notre rapport à l'information, et ce projet tente, modestement, de capturer cette essence.
+      </p>
+
+      <p data-fr="La première version, entièrement codée à la main, ne me convenait pas. Trop rigide, trop froide. Elle manquait de cette énergie colorée, de ce dynamisme qui caractérise le travail de McCandless. Alors j'ai fait appel à Perplexity, non pas pour remplacer ma vision, mais pour l'amplifier. L'IA est devenue mon collaborateur technique, celui qui transformait mes idées en animations fluides, en transitions audacieuses, en effets visuels que je n'aurais jamais pu réaliser seul." data-en="The first version, entirely hand-coded, didn't satisfy me. Too rigid, too cold. It lacked that colorful energy, that dynamism that characterizes McCandless's work. So I turned to Perplexity, not to replace my vision, but to amplify it. AI became my technical collaborator, the one who transformed my ideas into fluid animations, bold transitions, and visual effects I could never have achieved alone.">
+        La première version, entièrement codée à la main, ne me convenait pas. Trop rigide, trop froide. Elle manquait de cette énergie colorée, de ce dynamisme qui caractérise le travail de McCandless. Alors j'ai fait appel à Perplexity, non pas pour remplacer ma vision, mais pour l'amplifier. L'IA est devenue mon collaborateur technique, celui qui transformait mes idées en animations fluides, en transitions audacieuses, en effets visuels que je n'aurais jamais pu réaliser seul.
+      </p>
+
+      <p data-fr="Ce site s'adresse à ceux qui croient que les données ne sont pas juste des chiffres. Aux étudiants en design, aux journalistes, aux curieux qui cherchent à comprendre comment raconter des histoires autrement. L'objectif n'est pas seulement de montrer, mais d'inspirer. De prouver que derrière chaque statistique se cache une narration, une émotion, une vérité." data-en="This site is for those who believe that data is not just numbers. For design students, journalists, and curious minds seeking to understand how to tell stories differently. The goal is not just to show, but to inspire. To prove that behind every statistic lies a narrative, an emotion, a truth.">
+        Ce site s'adresse à ceux qui croient que les données ne sont pas juste des chiffres. Aux étudiants en design, aux journalistes, aux curieux qui cherchent à comprendre comment raconter des histoires autrement. L'objectif n'est pas seulement de montrer, mais d'inspirer. De prouver que derrière chaque statistique se cache une narration, une émotion, une vérité.
+      </p>
+
+      <p data-fr="Le choix du noir et des couleurs néon n'est pas anodin. C'est un contraste violent, presque agressif, mais nécessaire. Comme les infographies de McCandless, qui ne cherchent pas à séduire mollement, mais à captiver immédiatement. Chaque page possède son identité, sa couleur dominante, son rythme. Les animations ne sont pas là pour décorer, mais pour évoquer ce flux constant d'informations qui nous traverse, nous submerge, nous transforme." data-en="The choice of black and neon colors is no accident. It's a violent, almost aggressive contrast, but necessary. Like McCandless's infographics, which don't seek to gently seduce, but to immediately captivate. Each page has its identity, its dominant color, its rhythm. The animations aren't there to decorate, but to evoke that constant flow of information that passes through us, overwhelms us, transforms us.">
+        Le choix du noir et des couleurs néon n'est pas anodin. C'est un contraste violent, presque agressif, mais nécessaire. Comme les infographies de McCandless, qui ne cherchent pas à séduire mollement, mais à captiver immédiatement. Chaque page possède son identité, sa couleur dominante, son rythme. Les animations ne sont pas là pour décorer, mais pour évoquer ce flux constant d'informations qui nous traverse, nous submerge, nous transforme.
+      </p>
+
+      <p data-fr="Ce projet est éducatif, non commercial. Les visuels appartiennent à David McCandless et Information is Beautiful, et chaque image renvoie à sa source." data-en="This project is educational, non-commercial. The visuals belong to David McCandless and Information is Beautiful, and each image links to its source.">
+        Ce projet est éducatif, non commercial. Les visuels appartiennent à David McCandless et Information is Beautiful, et chaque image renvoie à sa source.
+      </p>
+    </section>
+
+    <!-- Principes de design -->
+    <section class="principles-section">
+      <h2 class="section-title" data-fr="PRINCIPES DE DESIGN" data-en="DESIGN PRINCIPLES">PRINCIPES DE DESIGN</h2>
+      
+      <div class="principles-grid">
+        <div class="principle-card">
+          <span class="principle-icon">📖</span>
+          <h3 data-fr="Lisibilité" data-en="Readability">Lisibilité</h3>
+          <p data-fr="Typographie claire et hiérarchie visuelle forte pour une navigation intuitive et une compréhension immédiate du contenu." data-en="Clear typography and strong visual hierarchy for intuitive navigation and immediate content understanding.">
+            Typographie claire et hiérarchie visuelle forte pour une navigation intuitive et une compréhension immédiate du contenu.
+          </p>
+        </div>
+
+        <div class="principle-card">
+          <span class="principle-icon">🎨</span>
+          <h3 data-fr="Contraste & Couleur" data-en="Contrast & Color">Contraste & Couleur</h3>
+          <p data-fr="Palette vibrante inspirée des infographies de McCandless : cyan, jaune, magenta et vert pour créer une identité visuelle distinctive." data-en="Vibrant palette inspired by McCandless's infographics: cyan, yellow, magenta and green to create a distinctive visual identity.">
+            Palette vibrante inspirée des infographies de McCandless : cyan, jaune, magenta et vert pour créer une identité visuelle distinctive.
+          </p>
+        </div>
+
+        <div class="principle-card">
+          <span class="principle-icon">✨</span>
+          <h3 data-fr="Micro-animations" data-en="Micro-animations">Micro-animations</h3>
+          <p data-fr="Transitions fluides et animations subtiles évoquant le flux d'information sans jamais distraire de l'essentiel." data-en="Smooth transitions and subtle animations evoking the flow of information without ever distracting from the essential.">
+            Transitions fluides et animations subtiles évoquant le flux d'information sans jamais distraire de l'essentiel.
+          </p>
+        </div>
+
+        <div class="principle-card">
+          <span class="principle-icon">💎</span>
+          <h3 data-fr="Glassmorphism" data-en="Glassmorphism">Glassmorphism</h3>
+          <p data-fr="Blocs translucides avec effet de verre dépoli qui assurent lisibilité et élégance tout en laissant transparaître l'arrière-plan animé." data-en="Translucent blocks with frosted glass effect ensuring readability and elegance while revealing the animated background.">
+            Blocs translucides avec effet de verre dépoli qui assurent lisibilité et élégance tout en laissant transparaître l'arrière-plan animé.
+          </p>
+        </div>
+      </div>
+    </section>
+
+    <!-- Ressources & Sources -->
+    <section class="resources-section">
+      <h2 class="section-title" data-fr="RESSOURCES & SOURCES" data-en="RESOURCES & SOURCES">RESSOURCES & SOURCES</h2>
+      
+      <ul class="resource-list">
+        <li class="resource-item">
+          <strong>David McCandless</strong>
+          <a href="https://www.informationisbeautiful.net/books/" target="_blank" rel="noopener">
+            <em data-fr="Information is Beautiful" data-en="Information is Beautiful">Information is Beautiful</em>
+          </a>
+          <span> (2009)</span>
+        </li>
+
+        <li class="resource-item">
+          <strong>David McCandless</strong>
+          <a href="https://www.informationisbeautiful.net/books/" target="_blank" rel="noopener">
+            <em data-fr="Knowledge is Beautiful" data-en="Knowledge is Beautiful">Knowledge is Beautiful</em>
+          </a>
+          <span> (2014)</span>
+        </li>
+
+        <li class="resource-item">
+          <strong>David McCandless</strong>
+          <a href="https://www.informationisbeautiful.net/beautifulnews/" target="_blank" rel="noopener">
+            <em data-fr="Beautiful News" data-en="Beautiful News">Beautiful News</em>
+          </a>
+          <span> (2022)</span>
+        </li>
+
+        <li class="resource-item">
+          <strong data-fr="Conférences TED" data-en="TED Talks">Conférences TED</strong>
+          <a href="https://www.ted.com/speakers/david_mccandless" target="_blank" rel="noopener">
+            <em data-fr="Interviews et présentations sur la datavisualisation" data-en="Interviews and presentations on data visualization">Interviews et présentations sur la datavisualisation</em>
+          </a>
+        </li>
+
+        <li class="resource-item">
+          <a href="https://informationisbeautiful.net" target="_blank" rel="noopener">
+            <strong>informationisbeautiful.net</strong>
+          </a>
+          <em data-fr="Site officiel et blog de David McCandless" data-en="Official website and blog of David McCandless">Site officiel et blog de David McCandless</em>
+        </li>
+      </ul>
+    </section>
+
+    <!-- Contact Section -->
+    <section class="contact-section">
+      <h2 data-fr="CONTACTEZ-MOI" data-en="CONTACT ME">CONTACTEZ-MOI</h2>
+      
+      <form id="contactForm">
+        <div class="form-group">
+          <label for="name" data-fr="Nom" data-en="Name">Nom</label>
+          <input type="text" id="name" name="name" required>
+        </div>
+
+        <div class="form-group">
+          <label for="email" data-fr="Email" data-en="Email">Email</label>
+          <input type="email" id="email" name="email" required>
+        </div>
+
+        <div class="form-group">
+          <label for="message" data-fr="Message" data-en="Message">Message</label>
+          <textarea id="message" name="message" required></textarea>
+        </div>
+
+        <button type="submit" class="submit-btn" data-fr="Envoyer" data-en="Send">Envoyer</button>
+      </form>
+    </section>
+
+  </div>
+
+  <script>
+    /* ========== Background Network ========== */
+    const canvas = document.getElementById('networkCanvas');
+    const ctx = canvas.getContext('2d');
+    
+    let width, height;
+    function resizeCanvas() {
+      width = canvas.width = window.innerWidth;
+      height = canvas.height = window.innerHeight;
+    }
+    resizeCanvas();
+    window.addEventListener('resize', resizeCanvas);
+
+    const colors = ['#FFD700', '#00FFFF', '#FF00FF', '#00FF7F'];
+
+    class Node {
+      constructor() {
+        this.x = Math.random() * width;
+        this.y = Math.random() * height;
+        this.vx = (Math.random() - 0.5) * 0.5;
+        this.vy = (Math.random() - 0.5) * 0.5;
+        this.radius = Math.random() * 3 + 2;
+        this.color = colors[Math.floor(Math.random() * colors.length)];
+      }
+
+      update() {
+        this.x += this.vx;
+        this.y += this.vy;
+        if (this.x < 0 || this.x > width) this.vx *= -1;
+        if (this.y < 0 || this.y > height) this.vy *= -1;
+      }
+
+      draw() {
+        ctx.beginPath();
+        ctx.arc(this.x, this.y, this.radius, 0, Math.PI * 2);
+        ctx.fillStyle = this.color;
+        ctx.globalAlpha = 0.6;
+        ctx.shadowBlur = 10;
+        ctx.shadowColor = this.color;
+        ctx.fill();
+        ctx.shadowBlur = 0;
+        ctx.globalAlpha = 1;
+      }
+    }
+
+    const nodes = [];
+    for (let i = 0; i < 60; i++) {
+      nodes.push(new Node());
+    }
+
+    function drawConnections() {
+      for (let i = 0; i < nodes.length; i++) {
+        for (let j = i + 1; j < nodes.length; j++) {
+          const dx = nodes[i].x - nodes[j].x;
+          const dy = nodes[i].y - nodes[j].y;
+          const dist = Math.sqrt(dx * dx + dy * dy);
+          if (dist < 150) {
+            ctx.beginPath();
+            ctx.moveTo(nodes[i].x, nodes[i].y);
+            ctx.lineTo(nodes[j].x, nodes[j].y);
+            ctx.strokeStyle = nodes[i].color;
+            ctx.globalAlpha = (1 - dist / 150) * 0.2;
+            ctx.lineWidth = 1;
+            ctx.stroke();
+            ctx.globalAlpha = 1;
+          }
+        }
+      }
+    }
+
+    function animate() {
+      ctx.fillStyle = 'rgba(0,0,0,0.05)';
+      ctx.fillRect(0, 0, width, height);
+      drawConnections();
+      nodes.forEach(node => {
+        node.update();
+        node.draw();
+      });
+      requestAnimationFrame(animate);
+    }
+    animate();
+
+    /* ========== Language Toggle ========== */
+    let currentLang = 'fr';
+    const langToggle = document.getElementById('langToggle');
+    
+    langToggle.addEventListener('click', () => {
+      currentLang = currentLang === 'fr' ? 'en' : 'fr';
+      updateLanguage();
+    });
+
+    function updateLanguage() {
+      document.querySelectorAll('[data-fr][data-en]').forEach(el => {
+        if (!el.classList.contains('lang-toggle')) {
+          if (el.tagName === 'INPUT' || el.tagName === 'TEXTAREA') {
+            el.placeholder = el.getAttribute(`data-${currentLang}`);
+          } else {
+            el.textContent = el.getAttribute(`data-${currentLang}`);
+          }
+        }
+      });
+      langToggle.textContent = currentLang.toUpperCase();
+    }
+
+    /* ========== Form Submit ========== */
+    const contactForm = document.getElementById('contactForm');
+    contactForm.addEventListener('submit', (e) => {
+      e.preventDefault();
+      alert(currentLang === 'fr' ? 'Message envoyé avec succès !' : 'Message sent successfully!');
+      contactForm.reset();
+    });
+
+    /* ========== Navigation Transition ========== */
+    const sweep = document.getElementById('sweep');
+    document.querySelectorAll('a[href$=".html"]').forEach(link => {
+      link.addEventListener('click', (e) => {
+        e.preventDefault();
+        const href = link.getAttribute('href');
+        sweep.classList.add('active');
+        setTimeout(() => window.location = href, 300);
+      });
+    });
+  </script>
+</body>
+</html>
